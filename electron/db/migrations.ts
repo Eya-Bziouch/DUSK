@@ -147,6 +147,21 @@ export const MIGRATIONS: readonly Migration[] = [
 
   CREATE TABLE scratchpad (id INTEGER PRIMARY KEY CHECK (id = 1), content TEXT NOT NULL, updated_at INTEGER NOT NULL) STRICT;
   `,
+
+  // 5: habits
+  `
+  CREATE TABLE habits (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    deleted_at INTEGER
+  ) STRICT;
+  CREATE TABLE habit_days (
+    habit_id INTEGER NOT NULL REFERENCES habits(id),
+    day TEXT NOT NULL,
+    PRIMARY KEY (habit_id, day)
+  ) STRICT, WITHOUT ROWID;
+  `,
 ];
 
 export function transaction<T>(db: DatabaseSync, work: () => T): T {

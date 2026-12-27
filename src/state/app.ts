@@ -14,7 +14,7 @@ import type {
   TimerState,
 } from '../../shared/types';
 
-export type Page = 'study' | 'tasks' | 'notes' | 'settings';
+export type Page = 'study' | 'tasks' | 'notes' | 'analytics' | 'habits' | 'settings';
 
 interface Toast {
   id: number;

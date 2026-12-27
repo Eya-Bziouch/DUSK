@@ -27,6 +27,8 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
   `editor/` is the TipTap editor, shared by the note step after Stop and the Notes page.
 - `src/home/`: the Study page around the timer: calendar, chosen day, tasks panel, scratchpad. `src/tasks/`: shared task parts.
   `pages/Tasks.tsx` is the board. `editor/useAutosave.ts` saves notes and the scratchpad.
+- `shared/stats.ts`: every statistic (totals, comparisons, streaks), as pure functions over `getStudyTime()`.
+  `src/analytics/` draws them, with Recharts for the bar charts. `pages/Analytics.tsx` loads on first use.
 - `src/sound/`: bottom sound bar, its three tabs, floating windows, and its own store (`store.ts`).
 - `public/ambient-worklet.js`: generates rain, brown noise, waves and wind live, without loops. `tests/ambient.test.ts` measures it.
 - `tests/`: Vitest.
@@ -47,6 +49,9 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
   In the light theme, don't put `success` text on `raised`.
 - The video player must stay visible and at least 200 by 200 pixels (YouTube's rules), so minimising shrinks it.
 - Don't remount `PlayerWindows` on page change: moving the iframe reloads the video.
+- Statistics compare with the previous period up to the same moment. A streak stays alive until today is over.
+- `SUBJECT_COLORS` was checked for contrast and colour blindness, order included. Check it again after any change.
+- Every chart has a table view and a tooltip. Bars use subject colours, text never does.
 - The preload script must stay a single file, because it is sandboxed.
 - Write everything from scratch. Never copy code, text or branding from UniTracker.
 
@@ -61,5 +66,5 @@ Set `DUSK_DATA_DIR` to use another folder, for example in tests.
 2. Notes: tree, search, tags, "Still unclear", Markdown export (done)
 3. Sound panel: Spotify with floating pop-out, ambient sounds, YouTube (done)
 4. Pomodoro (one run is one session, breaks not counted), countdown, tasks, calendar (weeks start on Monday), scratchpad (done)
-5. Analytics and habits
+5. Analytics and habits (done)
 6. Tray, notifications, shortcuts, backup and restore, light theme, installer, README

@@ -1,5 +1,5 @@
-import { BookOpen, ListTodo, NotebookText, Settings as SettingsIcon } from 'lucide-react';
-import { useEffect } from 'react';
+import { BookOpen, ChartColumn, ListTodo, Repeat, NotebookText, Settings as SettingsIcon } from 'lucide-react';
+import { lazy, Suspense, useEffect } from 'react';
 import { APP_NAME } from '../shared/app';
 import { formatClock, formatRemaining } from '../shared/time';
 import { phaseOf } from '../shared/timer';
@@ -13,15 +13,21 @@ import { Toast } from './components/Toast';
 import { chime } from './lib/chime';
 import { useNow } from './lib/useNow';
 import { Notes } from './pages/Notes';
+import { Habits } from './pages/Habits';
 import { Settings } from './pages/Settings';
 import { Study } from './pages/Study';
 import { Tasks } from './pages/Tasks';
 import { useApp, type Page } from './state/app';
 
+/** Loaded on first use, because the chart library is large. */
+const Analytics = lazy(() => import('./pages/Analytics').then((m) => ({ default: m.Analytics })));
+
 const PAGES: { id: Page; label: string; icon: typeof BookOpen }[] = [
   { id: 'study', label: 'Study', icon: BookOpen },
   { id: 'tasks', label: 'Tasks', icon: ListTodo },
   { id: 'notes', label: 'Notes', icon: NotebookText },
+  { id: 'analytics', label: 'Analytics', icon: ChartColumn },
+  { id: 'habits', label: 'Habits', icon: Repeat },
   { id: 'settings', label: 'Settings', icon: SettingsIcon },
 ];
 
@@ -123,7 +129,14 @@ export function App() {
           (noteFor ? (
             <NoteScreen key={noteFor.id} session={noteFor} />
           ) : (
-            { study: <Study />, tasks: <Tasks />, notes: <Notes />, settings: <Settings /> }[page]
+            {
+              study: <Study />,
+              tasks: <Tasks />,
+              notes: <Notes />,
+              analytics: <Suspense><Analytics /></Suspense>,
+              habits: <Habits />,
+              settings: <Settings />,
+            }[page]
           ))}
       </main>
       <SoundBar />

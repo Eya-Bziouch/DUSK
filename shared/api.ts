@@ -1,5 +1,6 @@
 import type {
   ExportScope,
+  Habit,
   Mix,
   Note,
   NoteInput,
@@ -12,6 +13,7 @@ import type {
   SpotifyCommand,
   SpotifyState,
   StartOptions,
+  StudyPiece,
   Subject,
   SubjectInput,
   Task,
@@ -46,6 +48,16 @@ export interface Api {
   listSessions(from: number, to: number): Session[];
   deleteSession(id: number): void;
   restoreSession(id: number): void;
+
+  /** Every stretch of study that was not deleted, oldest first. */
+  getStudyTime(): StudyPiece[];
+
+  listHabits(): Habit[];
+  /** Creates a habit, or renames the one with this id. */
+  saveHabit(id: number | null, name: string): void;
+  setHabitDay(id: number, day: string, done: boolean): void;
+  deleteHabit(id: number): void;
+  restoreHabit(id: number): void;
 
   listTasks(): Task[];
   createTask(input: TaskInput): Task;
@@ -121,6 +133,12 @@ export const API_METHODS: readonly ApiMethod[] = [
   'listSessions',
   'deleteSession',
   'restoreSession',
+  'getStudyTime',
+  'listHabits',
+  'saveHabit',
+  'setHabitDay',
+  'deleteHabit',
+  'restoreHabit',
   'listTasks',
   'createTask',
   'updateTask',

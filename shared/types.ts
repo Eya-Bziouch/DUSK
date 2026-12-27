@@ -84,6 +84,21 @@ export interface Task extends TaskInput {
   studiedMs: number;
 }
 
+/** A stretch of study for the statistics. The running session counts until now. */
+export interface StudyPiece {
+  sessionId: number;
+  subjectId: number;
+  start: number;
+  end: number;
+}
+
+export interface Habit {
+  id: number;
+  name: string;
+  /** Days it was done, as YYYY-MM-DD. */
+  days: string[];
+}
+
 export interface NoteSummary {
   id: number;
   sessionId: number | null;

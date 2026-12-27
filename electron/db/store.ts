@@ -11,6 +11,7 @@ import {
   SEARCH_MARK,
   TASK_STATUSES,
   type Gap,
+  type Habit,
   type Mix,
   type Note,
   type NoteInput,
@@ -22,6 +23,7 @@ import {
   type Session,
   type Settings,
   type StartOptions,
+  type StudyPiece,
   type Subject,
   type SubjectInput,
   type Task,
@@ -265,6 +267,52 @@ export class Store {
         .run(id, id);
       this.db.prepare('UPDATE sessions SET deleted_at = NULL WHERE id = ?').run(id);
     });
+  }
+
+  /** Every stretch of study that was not deleted, oldest first. */
+  getStudyTime(): StudyPiece[] {
+    return this.db
+      .prepare(
+        `SELECT s.id, s.subject_id, g.start_at, COALESCE(g.end_at, ?) AS end_at FROM segments g
+         JOIN sessions s ON s.id = g.session_id WHERE s.deleted_at IS NULL ORDER BY g.start_at`,
+      )
+      .all(this.now())
+      .map((r) => ({ sessionId: Number(r.id), subjectId: Number(r.subject_id), start: Number(r.start_at), end: Number(r.end_at) }));
+  }
+
+  // Habits
+
+  listHabits(): Habit[] {
+    return this.db
+      .prepare(
+        `SELECT id, name, (SELECT json_group_array(day) FROM habit_days WHERE habit_id = h.id) AS days
+         FROM habits h WHERE deleted_at IS NULL ORDER BY id`,
+      )
+      .all()
+      .map((r) => ({ id: Number(r.id), name: String(r.name), days: JSON.parse(String(r.days)) as string[] }));
+  }
+
+  /** Creates a habit, or renames the one with this id. */
+  saveHabit(id: number | null, name: string): void {
+    const clean = name.trim();
+    if (!clean) throw new Error('Give the habit a name.');
+    if (id === null) this.db.prepare('INSERT INTO habits (name, created_at) VALUES (?, ?)').run(clean, this.now());
+    else this.db.prepare('UPDATE habits SET name = ? WHERE id = ?').run(clean, id);
+  }
+
+  setHabitDay(id: number, day: string, done: boolean): void {
+    if (!isDay(day)) throw new Error('This day is not valid.');
+    if (day > dayKey(this.now())) throw new Error('This day has not come yet.');
+    if (done) this.db.prepare('INSERT OR IGNORE INTO habit_days (habit_id, day) VALUES (?, ?)').run(id, day);
+    else this.db.prepare('DELETE FROM habit_days WHERE habit_id = ? AND day = ?').run(id, day);
+  }
+
+  deleteHabit(id: number): void {
+    this.db.prepare('UPDATE habits SET deleted_at = ? WHERE id = ?').run(this.now(), id);
+  }
+
+  restoreHabit(id: number): void {
+    this.db.prepare('UPDATE habits SET deleted_at = NULL WHERE id = ?').run(id);
   }
 
   // Notes
@@ -575,9 +623,7 @@ export class Store {
     const title = input.title.trim();
     if (!title) throw new Error('Give the task a name.');
     if (!TASK_STATUSES.includes(input.status) || !PRIORITIES.includes(input.priority)) throw new Error('This task is not valid.');
-    if (input.due !== null && !(/^\d{4}-\d{2}-\d{2}$/.test(input.due) && dayKey(dayStart(input.due)) === input.due)) {
-      throw new Error('This due date is not valid.');
-    }
+    if (input.due !== null && !isDay(input.due)) throw new Error('This due date is not valid.');
     if (input.subjectId !== null) this.subject(input.subjectId);
     return { ...input, title };
   }
@@ -696,6 +742,8 @@ export class Store {
     };
   }
 }
+
+const isDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && dayKey(dayStart(day)) === day;
 
 function toSubject(r: Row): Subject {
   return {

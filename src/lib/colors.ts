@@ -1,2 +1,2 @@
-/** Choices for a new subject. All of them stay visible on both themes' cards. */
-export const SUBJECT_COLORS = ['#AA87AF', '#7F9BC8', '#5FA3A3', '#7FA878', '#C0954F', '#C97F64', '#C4758C', '#8E7CC3'];
+/** Choices for a new subject. Their order keeps neighbours distinguishable in charts, also with colour blindness. */
+export const SUBJECT_COLORS = ['#C67FC7', '#93851C', '#3C7EC9', '#BF725E', '#17AEC2', '#AF5C84', '#6DAF68', '#B06222'];
