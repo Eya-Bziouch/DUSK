@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react';
+import { Divider } from '../decor/drawings';
 
 const row = 'flex items-center gap-4 rounded-2xl bg-card px-5 py-4';
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="mt-10">
+    <section aria-label={title} className="mt-9">
+      <Divider className="mb-7" />
       <h2 className="mb-4 font-display text-3xl">{title}</h2>
       <div className="grid gap-2">{children}</div>
     </section>

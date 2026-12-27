@@ -30,6 +30,11 @@
   --heat-2: #7b5f95;
   --heat-3: #aa87af;
   --heat-4: #e2c8e6;
+  --garden-sky: #3a3052;
+  --garden-hill: #44506a;
+  --garden-ground: #4f7a68;
+  --garden-blade: #86b89d;
+  --garden-stem: #9cc5ae;
   color-scheme: dark;
 }
 
@@ -57,6 +62,11 @@
     --heat-2: #aa87af;
     --heat-3: #7a5a8c;
     --heat-4: #463a5d;
+    --garden-sky: #dcebee;
+    --garden-hill: #c3dcd0;
+    --garden-ground: #9cc5ae;
+    --garden-blade: #6f9f85;
+    --garden-stem: #5f9078;
     color-scheme: light;
   }
 }
@@ -158,6 +168,8 @@
 .scene[data-still] * { animation: none !important; transition: none !important; }
 /* The window can be small, so the penguin gives way before the digits do. */
 .companion-alone { width: clamp(9rem, 44vh, 28rem); }
+.garden-flower { animation: grow 0.7s cubic-bezier(0.3, 1.4, 0.5, 1); }
+@keyframes grow { from { opacity: 0; transform: scale(0.3); } }
 .flower { transform: scale(0); opacity: 0; transition: transform 1.4s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.4s; }
 .flower-open { transform: scale(1); opacity: 1; }
 .candle-drop { transition: transform 1s ease-in-out; }

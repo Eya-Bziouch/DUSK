@@ -6,7 +6,8 @@ import { useNoteEditor } from '../editor/useNoteEditor';
 import { longDate } from '../lib/dates';
 import { messageOf, useApp } from '../state/app';
 import { DeleteNoteDialog } from './DeleteNoteDialog';
-import { Button, Dot } from './ui';
+import { Button } from './ui';
+import { SubjectMark } from '../decor/Sticker';
 
 /** The note step after Stop. Loads the note first, so the editor never starts from the wrong content. */
 export function NoteScreen({ session }: { session: Session }) {
@@ -43,7 +44,7 @@ function SessionNote({ session, initial }: { session: Session; initial: Note | n
       <header className="flex items-end justify-between gap-6 pb-5">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-muted">
-            <Dot color={session.subjectColor} />
+            <SubjectMark id={session.subjectId} color={session.subjectColor} />
             <span className="truncate">{session.subjectName}</span>
           </p>
           <h1 className="font-display text-4xl break-words select-text">{session.topicName}</h1>

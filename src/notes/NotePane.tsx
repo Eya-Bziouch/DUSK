@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react';
 import { formatDuration } from '../../shared/time';
 import type { Note } from '../../shared/types';
 import { DeleteNoteDialog } from '../components/DeleteNoteDialog';
-import { Dot, IconButton } from '../components/ui';
+import { IconButton } from '../components/ui';
 import { NoteBody, SaveLabel } from '../editor/NoteBody';
 import { useNoteEditor } from '../editor/useNoteEditor';
 import { longDate } from '../lib/dates';
 import { messageOf, useApp } from '../state/app';
+import { SubjectMark } from '../decor/Sticker';
 
 export function NotePane({ noteId }: { noteId: number }) {
   const [note, setNote] = useState<Note | null>(null);
@@ -32,7 +33,7 @@ function OpenNote({ initial }: { initial: Note }) {
       <header className="flex items-start justify-between gap-4 px-1 pb-4">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-muted">
-            <Dot color={note.subjectColor} />
+            <SubjectMark id={note.subjectId} color={note.subjectColor} />
             <span className="truncate">{note.subjectName}</span>
           </p>
           <h1 className="font-display text-3xl break-words select-text">{note.topicName}</h1>

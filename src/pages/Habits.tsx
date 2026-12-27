@@ -7,6 +7,7 @@ import { dayName } from '../analytics/format';
 import { Button, Dialog, IconButton, inputClass } from '../components/ui';
 import { useNow } from '../lib/useNow';
 import { messageOf, useApp } from '../state/app';
+import { Art, CornerFlowers } from '../decor/drawings';
 
 const GRID = 'grid grid-cols-[minmax(10rem,1fr)_repeat(7,3rem)_11rem] items-center gap-x-1.5';
 
@@ -48,7 +49,7 @@ export function Habits() {
   return (
     <div className="mx-auto h-full w-full max-w-4xl overflow-y-auto">
       <header className="flex items-center gap-1 pb-4">
-        <h1 className="mr-auto font-display text-3xl">Habits</h1>
+        <h1 className="mr-auto flex items-center gap-3 font-display text-3xl">Habits <Art name="candle" /></h1>
         {habits.length > 0 && (
           <>
             <span aria-live="polite" className="mr-2 text-muted">{title}</span>
@@ -57,9 +58,10 @@ export function Habits() {
           </>
         )}
       </header>
-      <section aria-label="Habits of the week" className="rounded-3xl bg-card px-6 py-5">
+      <section aria-label="Habits of the week" className="relative rounded-3xl bg-card px-6 py-5">
+        {habits.length === 0 && <CornerFlowers className="absolute right-3 bottom-0" />}
         {habits.length === 0 ? (
-          <p className="pb-4 text-muted">Add something small you want to do every day, for example reviewing yesterday’s notes. Tick it off here and keep the streak going.</p>
+          <p className="max-w-xl pb-4 text-muted">Add something small you want to do every day, for example reviewing yesterday’s notes. Tick it off here and keep the streak going.</p>
         ) : (
           <>
             <div aria-hidden className={`${GRID} pb-2 text-center text-xs text-muted`}>

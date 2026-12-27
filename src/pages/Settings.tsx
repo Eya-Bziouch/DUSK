@@ -4,7 +4,7 @@ import { APP_NAME } from '../../shared/app';
 import { LIMITS } from '../../shared/timer';
 import { COMPANION_LEVELS, TIMER_FONT_CHOICES, THEMES, type CompanionLevel, type Subject, type Theme } from '../../shared/types';
 import { SubjectForm } from '../components/SubjectForm';
-import { Button, Dialog, Dot, IconButton } from '../components/ui';
+import { Button, Dialog, IconButton } from '../components/ui';
 import { Digits, TIMER_FONTS } from '../components/Digits';
 import { PAGES } from '../lib/pages';
 import { useReducedMotion } from '../lib/useReducedMotion';
@@ -12,6 +12,8 @@ import { Backup } from '../settings/Backup';
 import { MinutesRow, NameRow, Row, Section, Switch } from '../settings/parts';
 import { useSound } from '../sound/store';
 import { messageOf, useApp } from '../state/app';
+import { SubjectMark } from '../decor/Sticker';
+import { Art } from '../decor/drawings';
 
 const THEME_LABELS: Record<Theme, string> = { dark: 'Dark', light: 'Light', system: 'Same as Windows' };
 
@@ -48,14 +50,14 @@ export function Settings() {
   return (
     <div className="mx-auto h-full w-full max-w-2xl overflow-y-auto">
       <div className="flex items-end justify-between pb-5">
-        <h1 className="font-display text-3xl">Subjects</h1>
+        <h1 className="flex items-center gap-3 font-display text-3xl">Subjects <Art name="mug" /></h1>
         <Button onClick={() => setEditing('new')}><Plus size={17} /> New subject</Button>
       </div>
       {subjects.length === 0 && <p className="text-muted">Add a subject to start tracking your study time.</p>}
       <ul className="grid gap-2">
         {subjects.map((s) => (
           <li key={s.id} className="flex items-center gap-4 rounded-2xl bg-card px-5 py-3">
-            <Dot color={s.color} />
+            <SubjectMark id={s.id} color={s.color} />
             <div className="min-w-0 flex-1">
               <p className={`truncate font-medium ${s.archived ? 'text-muted' : ''}`}>{s.name}</p>
               <p className="digits text-sm text-muted">

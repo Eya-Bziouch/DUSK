@@ -144,3 +144,24 @@ export function heatLevel(ms: number): number {
   return ms < HOUR ? 1 : ms < 2 * HOUR ? 2 : ms < 4 * HOUR ? 3 : 4;
 }
 
+
+/** A flower opens on the desk after each stretch of this length. */
+export const FLOWER_MS = 25 * MINUTE;
+
+export interface Plot {
+  day: string;
+  ms: number;
+  /** From just above 0 to 1, which a day of four hours reaches. 0 is grass. */
+  size: number;
+}
+
+/** Every day of the month of `today`. */
+export function gardenOf(totals: DayTotals, today: string): Plot[] {
+  const month = today.slice(0, 7);
+  const plots: Plot[] = [];
+  for (let day = `${month}-01`; day.startsWith(month); day = addDays(day, 1)) {
+    const ms = sum(totals.get(day)?.values() ?? []);
+    plots.push({ day, ms, size: Math.min(1, ms / (4 * HOUR)) });
+  }
+  return plots;
+}

@@ -1,8 +1,8 @@
 import { ChevronRight, Pin } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { NoteSummary } from '../../shared/types';
-import { Dot } from '../components/ui';
 import { shortDate } from '../lib/dates';
+import { SubjectMark } from '../decor/Sticker';
 
 interface Branch {
   id: number;
@@ -57,7 +57,7 @@ export function NoteTree({ notes, openId, onOpen, expandAll }: Props) {
           return (
             <li key={s.id} className="mb-1.5">
               <Toggle open={subjectOpen} onToggle={() => toggle(`s${s.id}`, !subjectOpen)} count={s.count}>
-                <Dot color={s.color} />
+                <SubjectMark id={s.id} color={s.color} />
                 <span className="truncate font-semibold">{s.name}</span>
               </Toggle>
               {subjectOpen && (

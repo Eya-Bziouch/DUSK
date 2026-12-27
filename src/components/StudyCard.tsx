@@ -10,7 +10,8 @@ import { useApp } from '../state/app';
 import { ActiveSession, Clock } from './ActiveSession';
 import { DayStrip } from './DayStrip';
 import { SubjectForm } from './SubjectForm';
-import { Button, Dialog, Dot, IconButton, inputClass } from './ui';
+import { Button, Dialog, IconButton, inputClass } from './ui';
+import { SubjectMark } from '../decor/Sticker';
 
 /** Focus without scrolling, because the card is taller than some windows and must stay at its top. */
 function useQuietFocus<T extends HTMLElement>(wanted = true): RefObject<T | null> {
@@ -67,7 +68,7 @@ function Finished({ session }: { session: Session }) {
     <div className="relative z-1 grid justify-items-center gap-3 text-center">
       <div className="max-w-full">
         <p className="flex items-center justify-center gap-2 text-muted">
-          <Dot color={session.subjectColor} />
+          <SubjectMark id={session.subjectId} color={session.subjectColor} />
           {session.subjectName}
         </p>
         <h1 className="mt-1 font-display text-3xl break-words select-text">Well done!</h1>
@@ -199,7 +200,7 @@ function StartForm({ task }: { task: Task | null }) {
               }`}
             >
               <input type="radio" name="subject" className="absolute opacity-0" checked={s.id === subjectId} onChange={() => setChosen(s.id)} />
-              <Dot color={s.color} className={s.id === subjectId ? 'ring-2 ring-on-selected' : ''} />
+              <SubjectMark id={s.id} color={s.color} chosen={s.id === subjectId} />
               <span className="truncate">{s.name}</span>
             </label>
           ))}

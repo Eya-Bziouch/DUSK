@@ -6,6 +6,7 @@ import { Button, inputClass } from '../components/ui';
 import { useApp } from '../state/app';
 import { TaskDialog } from '../tasks/TaskDialog';
 import { TaskRow } from './TaskRow';
+import { Bud } from '../decor/drawings';
 
 type Due = 'today' | 'tomorrow' | 'none';
 
@@ -48,6 +49,7 @@ export function TaskPanel({ now }: { now: number }) {
         <Button type="submit" aria-label="Add task" title="Add task" className="w-10 px-0!" disabled={!title.trim()}><Plus size={18} /></Button>
       </form>
       <div className="mt-3 min-h-0 flex-1 overflow-y-auto px-3">
+        {tasks.length === 0 && <Bud className="float-right mr-3 ml-4 w-16" />}
         {groups.length === 0 && <p className="px-3 text-muted">{tasks.length === 0 ? 'Add your first task above. Click a task to give it a subject.' : 'Nothing left to do.'}</p>}
         {groups.map((g) => (
           <div key={g.title} className="mb-3">

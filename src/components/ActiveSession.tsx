@@ -4,7 +4,8 @@ import { phaseOf } from '../../shared/timer';
 import { useSound } from '../sound/store';
 import { useApp } from '../state/app';
 import { Digits } from './Digits';
-import { Button, Dot } from './ui';
+import { Button } from './ui';
+import { SubjectMark } from '../decor/Sticker';
 
 export function Clock({ time, large = false }: { time: string; large?: boolean }) {
   const font = useSound((s) => s.settings.timerFont);
@@ -43,7 +44,7 @@ export function ActiveSession({ now, alone = false }: { now: number; alone?: boo
     <div className="relative z-1 grid justify-items-center gap-3 text-center">
       {!alone && <div className="max-w-full">
         <p className="flex items-center justify-center gap-2 text-muted">
-          <Dot color={active.subjectColor} />
+          <SubjectMark id={active.subjectId} color={active.subjectColor} />
           {active.subjectName}
           {!running && !resting && name !== 'timeUp' && <span>(paused)</span>}
         </p>

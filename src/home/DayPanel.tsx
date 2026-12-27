@@ -2,11 +2,13 @@ import { FileText, PenLine, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { dayKey, formatDuration, type Day } from '../../shared/time';
 import type { Session, Task } from '../../shared/types';
-import { Button, Dialog, Dot, IconButton } from '../components/ui';
+import { Button, Dialog, IconButton } from '../components/ui';
 import { clockTime, dayLabel } from '../lib/dates';
 import { useApp } from '../state/app';
 import { TaskDialog } from '../tasks/TaskDialog';
 import { TaskRow } from './TaskRow';
+import { SubjectMark } from '../decor/Sticker';
+import { CornerFlowers } from '../decor/drawings';
 
 /** Everything that belongs to the day chosen on the calendar. */
 export function DayPanel({ day, date, now }: { day: Day | undefined; date: string; now: number }) {
@@ -18,7 +20,7 @@ export function DayPanel({ day, date, now }: { day: Day | undefined; date: strin
   const empty = !day && notes.length === 0 && tasks.length === 0;
 
   return (
-    <section aria-label="Selected day" className="flex min-h-0 flex-1 flex-col rounded-3xl bg-card py-5">
+    <section aria-label="Selected day" className="relative flex min-h-0 flex-1 flex-col rounded-3xl bg-card py-5">
       <header className="flex items-baseline justify-between px-6">
         <h2 className="font-display text-2xl">{dayLabel(date, now, true)}</h2>
         {day && <span className="digits text-muted">{formatDuration(day.total)}</span>}
@@ -33,7 +35,7 @@ export function DayPanel({ day, date, now }: { day: Day | undefined; date: strin
           <Group title="Sessions">
             {day.entries.map(({ session, ms, pieces, continued }) => (
               <li key={session.id} className="group flex items-center gap-3 rounded-xl px-3 py-2 transition hover:bg-bg">
-                <Dot color={session.subjectColor} />
+                <SubjectMark id={session.subjectId} color={session.subjectColor} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{session.topicName}</p>
                   <p className="truncate text-sm text-muted">
@@ -79,7 +81,7 @@ export function DayPanel({ day, date, now }: { day: Day | undefined; date: strin
                   }}
                   className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-bg"
                 >
-                  <Dot color={n.subjectColor} />
+                  <SubjectMark id={n.subjectId} color={n.subjectColor} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{n.topicName}</span>
                     <span className="block truncate text-sm text-muted">{n.preview || n.subjectName}</span>
@@ -90,6 +92,7 @@ export function DayPanel({ day, date, now }: { day: Day | undefined; date: strin
           </Group>
         )}
       </div>
+      {empty && <CornerFlowers className="absolute right-3 bottom-0" />}
       {editing && <TaskDialog task={editing} onClose={() => setEditing(null)} />}
       {deleting && (
         <Dialog

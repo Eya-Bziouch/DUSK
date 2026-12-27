@@ -48,6 +48,12 @@ export function poseOf(mood: Mood, night: boolean): Pose {
   return Object.fromEntries(PARTS.map((part) => [part, { ...NEUTRAL, ...(extra[part] ?? EVERYWHERE[part]) }])) as Pose;
 }
 
+/** For drawings that do not move. */
+export const ASLEEP: Pose = {
+  ...poseOf('idle', true),
+  eyelids: NEUTRAL, head: { ...NEUTRAL, r: -7, y: 9 }, 'wing-left': { ...NEUTRAL, r: -20, y: 6 }, 'wing-right': { ...NEUTRAL, r: 20, y: 6 },
+};
+
 /** A moment from 0 to 1, and what differs from the resting pose then. */
 export type Frame = readonly [at: number, change: Change];
 export type Clip = Partial<Record<Part, readonly Frame[]>>;

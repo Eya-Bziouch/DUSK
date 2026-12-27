@@ -14,7 +14,7 @@ export function Button({ variant = 'secondary', className = '', ...props }: Butt
     <button
       type="button"
       data-variant={variant}
-      className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-4 font-display font-semibold whitespace-nowrap transition disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-2xl px-4 font-display font-semibold whitespace-nowrap transition enabled:active:translate-y-0.5 enabled:active:scale-[0.97] disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
       {...props}
     />
   );
@@ -26,7 +26,7 @@ export function IconButton({ label, className = '', ...props }: ButtonHTMLAttrib
       type="button"
       aria-label={label}
       title={label}
-      className={`grid size-9 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-raised hover:text-text ${className}`}
+      className={`grid size-9 shrink-0 place-items-center rounded-xl text-muted transition enabled:active:translate-y-px enabled:active:scale-95 hover:bg-raised hover:text-text ${className}`}
       {...props}
     />
   );

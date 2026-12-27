@@ -1,3 +1,4 @@
+import { FLOWER_MS } from '../../shared/stats';
 import { WATER_AFTER, type Mood } from '../companion/brain';
 import { elapsed, HOUR, MINUTE } from '../../shared/time';
 import { phaseEnd, phaseOf } from '../../shared/timer';
@@ -53,7 +54,7 @@ export function candleOf(session: Session | null, mood: Mood, now: number): Cand
 
 export const FLOWERS = 8;
 /** One flower opens for every 25 minutes studied today. */
-export const flowersOf = (studiedToday: number) => Math.min(FLOWERS, Math.floor(studiedToday / (25 * MINUTE)));
+export const flowersOf = (studiedToday: number) => Math.min(FLOWERS, Math.floor(studiedToday / FLOWER_MS));
 
 export const SKIES = ['dawn', 'day', 'dusk', 'night'] as const;
 export type Sky = (typeof SKIES)[number];

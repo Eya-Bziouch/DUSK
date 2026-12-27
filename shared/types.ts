@@ -193,7 +193,12 @@ export type TimerFont = (typeof TIMER_FONT_CHOICES)[number];
 export const COMPANION_LEVELS = ['auto', 'lively', 'calm', 'off'] as const;
 export type CompanionLevel = (typeof COMPANION_LEVELS)[number];
 
+export const STICKERS = ['flower', 'star', 'book', 'candle', 'fish', 'leaf', 'moon', 'cup'] as const;
+export type StickerName = (typeof STICKERS)[number];
+
 export interface Settings {
+  /** By subject id. A subject without one has a coloured dot. */
+  subjectStickers: Partial<Record<number, StickerName>>;
   timerFont: TimerFont;
   companionName: string;
   companionLevel: CompanionLevel;
@@ -216,6 +221,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  subjectStickers: {},
   timerFont: 'titan',
   companionName: 'Plume',
   companionLevel: 'auto',

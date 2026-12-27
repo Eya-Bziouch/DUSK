@@ -9,6 +9,7 @@ import { NoteTree } from '../notes/NoteTree';
 import { SearchResults } from '../notes/SearchResults';
 import { UnclearList } from '../notes/UnclearList';
 import { useApp } from '../state/app';
+import { SleepingPenguin } from '../decor/SleepingPenguin';
 
 export function Notes() {
   const notes = useApp((s) => s.notes);
@@ -39,7 +40,8 @@ export function Notes() {
 
   if (notes.length === 0) {
     return (
-      <div className="mx-auto max-w-lg pt-20 text-center">
+      <div className="mx-auto max-w-lg pt-10 text-center">
+        <div className="mb-6"><SleepingPenguin /></div>
         <h1 className="font-display text-4xl">No notes yet</h1>
         <p className="mt-2 mb-7 text-muted">Stop a study session to write its note, or start one here without a session.</p>
         {canCreate ? (

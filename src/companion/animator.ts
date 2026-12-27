@@ -7,6 +7,15 @@ const SOFT = 'cubic-bezier(0.45, 0, 0.4, 1)';
 const size = (n: number) => (Math.abs(n) < 0.01 ? 0.01 : n);
 const transformOf = (p: Placement) => `translate(${p.x}px, ${p.y}px) rotate(${p.r}deg) scale(${size(p.sx)}, ${size(p.sy)})`;
 
+/** Puts every part in its place, without movement. */
+export function place(box: HTMLElement, pose: Pose): void {
+  for (const part of PARTS) {
+    const { style } = box.querySelector<SVGGElement>(`[data-part="${part}"]`)!;
+    style.transform = transformOf(pose[part]);
+    style.opacity = String(pose[part].o);
+  }
+}
+
 /** Never more than this many at once. */
 export const MAX_PARTICLES = 32;
 const CONFETTI = ['#f5e2ab', '#c9aecd', '#9cc5ae', '#e79aa6', '#aa87af', '#fff9f0'];

@@ -1,7 +1,7 @@
 import type { NoteSummary, SearchHit } from '../../shared/types';
 import { SEARCH_MARK } from '../../shared/types';
-import { Dot } from '../components/ui';
 import { shortDate } from '../lib/dates';
+import { SubjectMark } from '../decor/Sticker';
 
 export function Snippet({ text }: { text: string }) {
   return text.split(SEARCH_MARK.start).map((part, i) => {
@@ -40,7 +40,7 @@ export function SearchResults({ hits, notes, openId, onOpen }: Props) {
             className={`w-full rounded-xl px-3 py-2 text-left transition ${note.id === openId ? 'bg-bg' : 'hover:bg-bg'}`}
           >
             <span className="flex items-center gap-2">
-              <Dot color={note.subjectColor} />
+              <SubjectMark id={note.subjectId} color={note.subjectColor} />
               <span className="truncate font-medium">{note.topicName}</span>
               <span className="digits ml-auto shrink-0 text-sm text-muted">{shortDate(note.date)}</span>
             </span>

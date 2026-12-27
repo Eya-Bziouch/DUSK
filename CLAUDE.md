@@ -41,6 +41,8 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
   `pages/PenguinPreview.tsx` shows it alone (Ctrl+Shift+P, only with `npm run dev`).
 - `src/scene/`: the desk under the timer. `rules.ts` turns the session into mood, candle, flowers and sky (pure, tested), `NightDesk.tsx`
   draws it, `Scene.tsx` connects it. It gets simple values, so it is not drawn again on every tick.
+- `src/decor/`: stickers and `SubjectMark` (`Sticker.tsx`), small drawings for headers, empty pages, corners and dividers (`drawings.tsx`),
+  and the penguin asleep. `src/analytics/Garden.tsx` draws the month from `gardenOf` in `shared/stats.ts`.
 - `pages/FocusView.tsx`: only the digits, the penguin and Stop. `focusView` in `state/app.ts` ends with the session or on a page change.
 - `public/ambient-worklet.js`: generates rain, brown noise, waves and wind live, without loops. `tests/ambient.test.ts` measures it.
 - `tests/`: Vitest.
@@ -82,6 +84,10 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 - Cancel an endless animation through its own reference: `getAnimations()` is empty for an element that has left the page, and the leftover
   animation keeps the whole page in memory. After changing animations, switch pages a few times and check that the number of DOM nodes stays level.
 - To measure CPU use, start the packaged app with `--disable-features=CalculateNativeWinOcclusion`, or a covered window reads as almost 0.
+- Use `SubjectMark` before a subject's name, never `Dot` alone. Only the calendar and chart legends keep plain dots. Stickers are in the
+  `subjectStickers` setting, by subject id, so the `subjects` table is unchanged.
+- At most one decoration per card, none in the note editor or scratchpad, `aria-hidden` and `pointer-events-none`. No rose beside a task or form.
+- In the garden a day off is grass, never a dead flower, and nothing there comments on it.
 - Drawing colours are in `Penguin.tsx` and are never used for text.
 - Write everything from scratch. Never copy code, text or branding from UniTracker.
 
@@ -107,5 +113,5 @@ Decoration only: it never changes existing tables, saved data or how the timer, 
 2. Penguin preview page (done)
 3. Night Desk scene connected to the timer (done)
 4. Companion settings, reduced motion, Focus view, performance check (done)
-5. Garden, stickers, empty states
+5. Garden, stickers, empty states (done)
 6. Three other scenes

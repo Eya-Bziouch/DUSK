@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { migrate } from '../electron/db/migrations';
 import { Store } from '../electron/db/store';
-import { buckets, clip, compare, durationTicks, heatLevel, hourTotals, monday, streak, sum, totalsByDay, yearWeeks } from '../shared/stats';
+import { gardenOf, buckets, clip, compare, durationTicks, heatLevel, hourTotals, monday, streak, sum, totalsByDay, yearWeeks } from '../shared/stats';
 import { addDays, HOUR, MINUTE } from '../shared/time';
 import type { StudyPiece } from '../shared/types';
 
@@ -128,5 +128,16 @@ describe('in the database', () => {
     expect(store.listHabits()).toEqual([]);
     store.restoreHabit(habit!.id);
     expect(store.listHabits()[0]!.days).toHaveLength(1);
+  });
+});
+
+describe('garden', () => {
+  it('has a plot for every day of the month, and only study days have a flower', () => {
+    const garden = gardenOf(totalsByDay([piece(at(12, 1, 9), 60), piece(at(12, 1, 15), 60), piece(at(12, 27, 9), 300), piece(at(11, 30, 9), 60)]), '2026-12-27');
+    expect(garden).toHaveLength(31);
+    expect(garden.filter((p) => p.ms > 0).map((p) => [p.day, p.size])).toEqual([['2026-12-01', 0.5], ['2026-12-27', 1]]);
+  });
+  it('knows short months', () => {
+    expect(gardenOf(new Map(), '2028-02-10')).toHaveLength(29);
   });
 });

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Comparison, Streak } from '../../shared/stats';
 import { formatDuration, MINUTE } from '../../shared/time';
 import type { Subject } from '../../shared/types';
-import { Dot } from '../components/ui';
+import { SubjectMark } from '../decor/Sticker';
 
 function Tile({ label, value, children }: { label: string; value: string; children: ReactNode }) {
   return (
@@ -71,7 +71,7 @@ export function Goals({ rows }: { rows: { subject: Subject; ms: number }[] }) {
           return (
             <li key={subject.id}>
               <div className="mb-1.5 flex items-center gap-2 text-sm">
-                <Dot color={subject.color} />
+                <SubjectMark id={subject.id} color={subject.color} />
                 <span className="min-w-0 flex-1 truncate">{subject.name}</span>
                 {reached && <Check size={16} className="text-success" aria-label="Goal reached" />}
                 <span className="digits text-muted">{formatDuration(ms)} of {formatDuration(goal)}</span>

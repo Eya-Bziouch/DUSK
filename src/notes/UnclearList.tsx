@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { UnclearItem } from '../../shared/types';
-import { Dot } from '../components/ui';
 import { shortDate } from '../lib/dates';
 import { messageOf, useApp } from '../state/app';
+import { SubjectMark } from '../decor/Sticker';
+import { Art } from '../decor/drawings';
 
 /** Everything written under "What is still unclear", from all notes. */
 export function UnclearList() {
@@ -37,7 +38,7 @@ export function UnclearList() {
     <div className="mx-auto flex h-full w-full max-w-3xl flex-col">
       <header className="flex items-end justify-between px-1 pb-4">
         <div>
-          <h1 className="font-display text-3xl">Still unclear</h1>
+          <h1 className="flex items-center gap-3 font-display text-3xl">Still unclear <Art name="notebook" /></h1>
           <p className="mt-1 text-muted">
             {open.length === 0 ? 'Nothing left to clear up.' : open.length === 1 ? '1 open question' : `${open.length} open questions`}
           </p>
@@ -58,7 +59,7 @@ export function UnclearList() {
         {byNote.map(({ note, items: own }) => (
           <section key={note.id} className="mb-3 rounded-2xl bg-card px-6 py-4">
             <button type="button" onClick={() => openNoteById(note.id)} className="flex max-w-full items-center gap-2 rounded-lg text-sm text-muted hover:text-text">
-              <Dot color={note.subjectColor} />
+              <SubjectMark id={note.subjectId} color={note.subjectColor} />
               <span className="truncate">{note.subjectName}: {note.topicName}</span>
               <span className="digits shrink-0">{shortDate(note.date)}</span>
             </button>

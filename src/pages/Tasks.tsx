@@ -6,6 +6,7 @@ import { useNow } from '../lib/useNow';
 import { useApp } from '../state/app';
 import { TaskDetails } from '../tasks/TaskDetails';
 import { STATUS_LABELS, TaskDialog } from '../tasks/TaskDialog';
+import { Bud } from '../decor/drawings';
 
 /** Older finished tasks stay hidden until asked for. */
 const DONE_SHOWN = 20;
@@ -87,7 +88,7 @@ export function Tasks() {
             }}
             className="flex min-h-0 flex-col rounded-3xl bg-card py-5"
           >
-            <header className="flex items-center gap-2.5 pr-4 pl-6">
+            <header className="flex min-h-9 items-center gap-2.5 pr-4 pl-6">
               <h1 className="font-display text-2xl">{STATUS_LABELS[status]}</h1>
               {column.length > 0 && <span className="digits text-muted">{column.length}</span>}
               {status !== 'done' && (
@@ -95,6 +96,7 @@ export function Tasks() {
               )}
             </header>
             <div className="mt-3 min-h-0 flex-1 overflow-y-auto px-4 pb-1">
+              {tasks.length === 0 && status === 'todo' && <Bud className="mx-auto mt-6 mb-5 w-24" />}
               {column.length === 0 && target === null && <p className="px-2 text-muted">{EMPTY[status]}</p>}
               <ul>
                 {shown.map((task, i) => (

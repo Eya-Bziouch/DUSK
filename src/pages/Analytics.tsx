@@ -4,8 +4,10 @@ import { addDays, dayKey, dayStart, formatDuration } from '../../shared/time';
 import type { StudyPiece } from '../../shared/types';
 import { ChartCard } from '../analytics/ChartCard';
 import { DailyChart, HoursChart, OTHER, type Series } from '../analytics/charts';
+import { Garden } from '../analytics/Garden';
 import { Heatmap } from '../analytics/Heatmap';
 import { Goals, PeriodTile, StreakTile, SubjectBars } from '../analytics/summary';
+import { Art, Bud, Divider } from '../decor/drawings';
 import { messageOf, useApp } from '../state/app';
 
 /** More colours than this in one bar cannot be told apart. */
@@ -47,7 +49,8 @@ export function Analytics() {
   if (!study) return null;
   if (study.pieces.length === 0) {
     return (
-      <div className="mx-auto max-w-lg pt-20 text-center">
+      <div className="mx-auto max-w-lg pt-14 text-center">
+        <Bud className="mx-auto mb-5 w-28" />
         <h1 className="font-display text-3xl">Nothing to show yet</h1>
         <p className="mt-2 text-muted">Finish a study session and your time, streaks and goals will appear here.</p>
       </div>
@@ -92,7 +95,7 @@ function Dashboard({ all, now }: { all: StudyPiece[]; now: number }) {
     <div className="relative -mr-4 h-full overflow-y-auto pr-4">
       <div className="grid grid-cols-1 gap-5">
         <header className="flex items-center justify-between gap-4">
-          <h1 className="font-display text-3xl">Analytics</h1>
+          <h1 className="flex items-center gap-3 font-display text-3xl">Analytics <Art name="flower" /></h1>
           <select aria-label="Subject" className={`${field} max-w-64`} value={subjectId ?? ''} onChange={(e) => setSubjectId(Number(e.target.value) || null)}>
             <option value="">All subjects</option>
             {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -105,10 +108,12 @@ function Dashboard({ all, now }: { all: StudyPiece[]; now: number }) {
           <PeriodTile label="This month" comparison={comparison.month} before="last month by this time" />
           <StreakTile streak={streak(totals.keys(), today)} />
         </div>
+        <Garden totals={totals} today={today} />
         <Goals rows={goals} />
         <Heatmap totals={totals} today={today} />
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <Divider />
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <fieldset className="flex rounded-xl bg-card p-1">
             <legend className="sr-only">Period</legend>
             {RANGES.map(({ id, label }) => (
