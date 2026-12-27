@@ -79,6 +79,7 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 - Endless movements go through `companion/loop.ts`: one shared beat of 20 changes a second. CSS loops at full rate cost twice the power.
 - `companionLevel` `off` and reduced motion both mean `still`: poses without loops. With `off` there is no penguin and the note opens right after Stop.
   Read reduced motion with `lib/useReducedMotion.ts`, which follows Windows live.
+- Never put a dialog inside a `<form>`: Chromium stops the submit event of a nested form, so its button does nothing.
 - In Focus view, never focus Stop: the space bar must pause, not stop.
 - Stop leads to `finished` in `state/app.ts`: the penguin holds the notebook until the note is opened or "Not now" is chosen.
 - An effect must not return what `scrollTo` returns: it is a promise, and React would call it as a cleanup function.

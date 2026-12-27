@@ -64,7 +64,7 @@ export function Dialog({ title, children, actions, onCancel }: DialogProps) {
     >
       <h2 className="font-display text-2xl">{title}</h2>
       <div className="mt-2 text-muted">{children}</div>
-      <div className="mt-6 flex flex-wrap justify-end gap-2">{actions}</div>
+      {actions && <div className="mt-6 flex flex-wrap justify-end gap-2">{actions}</div>}
     </dialog>
   );
 }

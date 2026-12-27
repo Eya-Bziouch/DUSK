@@ -1,6 +1,6 @@
 {
   "name": "dusk-study",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "A personal, local-only study timer and notebook",
   "private": true,
   "type": "module",

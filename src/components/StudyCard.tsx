@@ -155,103 +155,106 @@ function StartForm({ task }: { task: Task | null }) {
   const suggestions = topics.filter((t) => t.name.toLowerCase().includes(typed) && t.name.toLowerCase() !== typed).slice(0, 5);
 
   return (
-    <form
-      id="start-form"
-      className="relative z-1 grid gap-3.5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (typed) void submit();
-      }}
-    >
-      <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-5 gap-y-2">
-        <fieldset className="flex rounded-xl bg-bg p-1">
-          <legend className="sr-only">Timer</legend>
-          {KINDS.map(({ id, label }) => (
-            <label
-              key={id}
-              className={`relative flex h-8 cursor-pointer items-center rounded-lg px-3 font-display text-sm font-semibold transition has-focus-visible:outline-2 has-focus-visible:outline-accent ${
-                id === kind ? 'bg-selected text-on-selected' : 'text-muted hover:text-text'
-              }`}
-            >
-              <input type="radio" name="timer" className="absolute opacity-0" checked={id === kind} onChange={() => setKind(id)} />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-        {kind === 'pomodoro' && (
-          <div className="flex gap-4">
-            <Minutes label="Focus" value={focus} limits={LIMITS.focus} onChange={setFocus} />
-            <Minutes label="Break" value={rest} limits={LIMITS.break} onChange={setRest} />
-          </div>
-        )}
-        {kind === 'countdown' && <Minutes label="Length" value={length} limits={LIMITS.countdown} onChange={setLength} />}
-      </div>
-      <div className="justify-self-center">
-        <Clock time={formatClock(planned)} />
-      </div>
-      <fieldset>
-        <legend className="sr-only">Subject</legend>
-        <div className="flex flex-wrap gap-2">
-          {subjects.map((s) => (
-            <label
-              key={s.id}
-              className={`relative flex h-10 max-w-full cursor-pointer items-center gap-2 rounded-xl px-3.5 font-display font-semibold transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${
-                s.id === subjectId ? 'bg-selected text-on-selected' : 'bg-bg text-muted hover:text-text'
-              }`}
-            >
-              <input type="radio" name="subject" className="absolute opacity-0" checked={s.id === subjectId} onChange={() => setChosen(s.id)} />
-              <SubjectMark id={s.id} color={s.color} chosen={s.id === subjectId} />
-              <span className="truncate">{s.name}</span>
-            </label>
-          ))}
-          <Button variant="quiet" className="px-3" onClick={() => setAdding(true)}>
-            <Plus size={17} /> New subject
-          </Button>
-        </div>
-      </fieldset>
-      <div>
-        <div className="mb-2 flex items-center justify-between gap-4 text-sm">
-          <label htmlFor="topic" className="shrink-0 font-display font-semibold">What are you studying?</label>
-          {linked && (
-            <span className="-my-2 flex min-w-0 items-center gap-1.5 text-muted">
-              <SquareCheckBig size={15} className="shrink-0" />
-              <span className="truncate">From task “{linked.title}”</span>
-              <IconButton label="Unlink the task" className="size-8" onClick={() => setLinked(null)}><X size={14} /></IconButton>
-            </span>
+    <>
+      <form
+        id="start-form"
+        className="relative z-1 grid gap-3.5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (typed) void submit();
+        }}
+      >
+        <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-5 gap-y-2">
+          <fieldset className="flex rounded-xl bg-bg p-1">
+            <legend className="sr-only">Timer</legend>
+            {KINDS.map(({ id, label }) => (
+              <label
+                key={id}
+                className={`relative flex h-8 cursor-pointer items-center rounded-lg px-3 font-display text-sm font-semibold transition has-focus-visible:outline-2 has-focus-visible:outline-accent ${
+                  id === kind ? 'bg-selected text-on-selected' : 'text-muted hover:text-text'
+                }`}
+              >
+                <input type="radio" name="timer" className="absolute opacity-0" checked={id === kind} onChange={() => setKind(id)} />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          {kind === 'pomodoro' && (
+            <div className="flex gap-4">
+              <Minutes label="Focus" value={focus} limits={LIMITS.focus} onChange={setFocus} />
+              <Minutes label="Break" value={rest} limits={LIMITS.break} onChange={setRest} />
+            </div>
           )}
+          {kind === 'countdown' && <Minutes label="Length" value={length} limits={LIMITS.countdown} onChange={setLength} />}
         </div>
-        <div className="flex gap-3">
-          <input
-            id="topic"
-            ref={topicBox}
-            autoComplete="off"
-            maxLength={120}
-            className={`${inputClass} h-12 text-base`}
-            placeholder="Type a topic, for example Indexes"
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-          />
-          <Button ref={startButton} type="submit" variant="primary" className="h-12 px-7" disabled={!typed}>
-            <Play size={17} fill="currentColor" /> Start
-          </Button>
+        <div className="justify-self-center">
+          <Clock time={formatClock(planned)} />
         </div>
-        <div className="mt-2.5 flex min-h-8 flex-wrap items-center gap-2 text-sm">
-          {suggestions.length > 0 && <span className="text-muted">Recent:</span>}
-          {suggestions.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                setTopic(t.name);
-                topicBox.current?.focus();
-              }}
-              className="h-8 max-w-56 truncate rounded-lg border border-raised px-3 transition hover:bg-raised"
-            >
-              {t.name}
-            </button>
-          ))}
+        <fieldset>
+          <legend className="sr-only">Subject</legend>
+          <div className="flex flex-wrap gap-2">
+            {subjects.map((s) => (
+              <label
+                key={s.id}
+                className={`relative flex h-10 max-w-full cursor-pointer items-center gap-2 rounded-xl px-3.5 font-display font-semibold transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${
+                  s.id === subjectId ? 'bg-selected text-on-selected' : 'bg-bg text-muted hover:text-text'
+                }`}
+              >
+                <input type="radio" name="subject" className="absolute opacity-0" checked={s.id === subjectId} onChange={() => setChosen(s.id)} />
+                <SubjectMark id={s.id} color={s.color} chosen={s.id === subjectId} />
+                <span className="truncate">{s.name}</span>
+              </label>
+            ))}
+            <Button variant="quiet" className="px-3" onClick={() => setAdding(true)}>
+              <Plus size={17} /> New subject
+            </Button>
+          </div>
+        </fieldset>
+        <div>
+          <div className="mb-2 flex items-center justify-between gap-4 text-sm">
+            <label htmlFor="topic" className="shrink-0 font-display font-semibold">What are you studying?</label>
+            {linked && (
+              <span className="-my-2 flex min-w-0 items-center gap-1.5 text-muted">
+                <SquareCheckBig size={15} className="shrink-0" />
+                <span className="truncate">From task “{linked.title}”</span>
+                <IconButton label="Unlink the task" className="size-8" onClick={() => setLinked(null)}><X size={14} /></IconButton>
+              </span>
+            )}
+          </div>
+          <div className="flex gap-3">
+            <input
+              id="topic"
+              ref={topicBox}
+              autoComplete="off"
+              maxLength={120}
+              className={`${inputClass} h-12 text-base`}
+              placeholder="Type a topic, for example Indexes"
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+            />
+            <Button ref={startButton} type="submit" variant="primary" className="h-12 px-7" disabled={!typed}>
+              <Play size={17} fill="currentColor" /> Start
+            </Button>
+          </div>
+          <div className="mt-2.5 flex min-h-8 flex-wrap items-center gap-2 text-sm">
+            {suggestions.length > 0 && <span className="text-muted">Recent:</span>}
+            {suggestions.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setTopic(t.name);
+                  topicBox.current?.focus();
+                }}
+                className="h-8 max-w-56 truncate rounded-lg border border-raised px-3 transition hover:bg-raised"
+              >
+                {t.name}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      </form>
+      {/* Outside the form: the browser swallows the submit event of a form inside another one. */}
       {adding && (
         <Dialog title="New subject" actions={null} onCancel={() => setAdding(false)}>
           <div className="pt-3 text-text">
@@ -265,7 +268,7 @@ function StartForm({ task }: { task: Task | null }) {
           </div>
         </Dialog>
       )}
-    </form>
+    </>
   );
 }
 
