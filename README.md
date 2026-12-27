@@ -5,7 +5,7 @@ Everything stays on your computer: there is no account, server or tracking.
 
 ## Install
 
-Run `Dusk-Setup-1.5.0.exe`. It installs for your Windows user only and adds Dusk to the Start menu and desktop.
+Run `Dusk-Setup-1.6.0.exe`. It installs for your Windows user only and adds Dusk to the Start menu and desktop.
 
 The installer is not signed, so Windows SmartScreen may show "Windows protected your PC".
 Choose **More info**, then **Run anyway**.

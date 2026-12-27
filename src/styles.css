@@ -187,7 +187,8 @@
 .candle-smoke { position: absolute; left: 25%; bottom: 100%; width: 50%; opacity: 0; animation: smoke 2.6s ease-out; }
 @keyframes smoke { 0% { opacity: 0; transform: translateY(20%) scale(0.6); } 25% { opacity: 0.75; } 100% { opacity: 0; transform: translateY(-55%) scale(1.15); } }
 .steam { position: absolute; bottom: 92%; width: 30%; opacity: 0; }
-.scene-rain { position: absolute; overflow: hidden; border-radius: 50% 50% 0 0 / 50% 50% 0 0; background: rgb(48 38 74 / 0.28); animation: appear 1.5s ease-out; }
+.scene-fall { position: absolute; overflow: hidden; border-radius: 50% 50% 0 0 / 50% 50% 0 0; }
+.scene-rain { background: rgb(48 38 74 / 0.28); animation: appear 1.5s ease-out; }
 .rain-fall { position: absolute; inset: 0; width: 100%; height: 200%; }
 @keyframes appear { from { opacity: 0; } }
 

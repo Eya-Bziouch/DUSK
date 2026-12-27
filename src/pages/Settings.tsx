@@ -8,6 +8,7 @@ import { Button, Dialog, IconButton } from '../components/ui';
 import { Digits, TIMER_FONTS } from '../components/Digits';
 import { PAGES } from '../lib/pages';
 import { useReducedMotion } from '../lib/useReducedMotion';
+import { ScenePicker } from '../settings/ScenePicker';
 import { Backup } from '../settings/Backup';
 import { MinutesRow, NameRow, Row, Section, Switch } from '../settings/parts';
 import { useSound } from '../sound/store';
@@ -22,7 +23,7 @@ const COMPANION_DETAILS: Record<CompanionLevel, string> = {
   auto: 'Calm while you study, lively the rest of the time.',
   lively: 'Moves more often, also while you study.',
   calm: 'Moves less often.',
-  off: 'No penguin, and nothing moves on the desk. The note opens as soon as you stop.',
+  off: 'No penguin, and nothing moves in the scene. The note opens as soon as you stop.',
 };
 
 const SHORTCUTS: [string, string][] = [
@@ -106,7 +107,8 @@ export function Settings() {
           </div>
         </fieldset>
       </Section>
-      <Section title="Companion">
+      <Section title="Scene and companion">
+        <ScenePicker />
         <Row title="Movement" detail={reducedMotion && settings.companionLevel !== 'off' ? 'Animation effects are turned off in Windows, so nothing moves.' : COMPANION_DETAILS[settings.companionLevel]}>
           <select
             aria-label="Movement"

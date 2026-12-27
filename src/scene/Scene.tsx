@@ -5,8 +5,8 @@ import { BUBBLE_MS } from '../companion/controller';
 import { useReducedMotion } from '../lib/useReducedMotion';
 import { useSound } from '../sound/store';
 import { useApp } from '../state/app';
-import { NightDesk } from './NightDesk';
 import { skyOf, type CandleState } from './rules';
+import { SCENE_DRAWINGS } from './scenes';
 
 /** Kept when the page changes, so coming back does not repeat a reminder or a celebration. */
 const already = { reminded: 0, remindedAt: 0, celebrated: 0 };
@@ -29,6 +29,7 @@ interface Props {
 export const Scene = memo(function Scene({ mood, sessionId, waterAt, candle, flame, flowers, hour, alone = false }: Props) {
   const rain = useSound((s) => s.mix.rain !== undefined);
   const music = useSound((s) => (s.spotify.status === 'track' && s.spotify.playing) || Object.keys(s.mix).length > 0 || s.playing !== null);
+  const Place = SCENE_DRAWINGS[useSound((s) => s.settings.scene)];
   const level = useSound((s) => s.settings.companionLevel);
   const bubbles = useSound((s) => s.settings.companionBubbles);
   const reduced = useReducedMotion();
@@ -75,9 +76,9 @@ export const Scene = memo(function Scene({ mood, sessionId, waterAt, candle, fla
   return (
     <div aria-hidden ref={stage} data-still={still || undefined} className="scene">
       <div className="scene-stage">
-        <NightDesk sky={skyOf(at)} rain={rain} candle={{ left: candle, flame }} flowers={flowers} steaming={mood === 'studying'} still={still} mug={mug}>
+        <Place sky={skyOf(at)} rain={rain} candle={{ left: candle, flame }} flowers={flowers} steaming={mood === 'studying'} still={still} mug={mug}>
           {penguin}
-        </NightDesk>
+        </Place>
       </div>
     </div>
   );

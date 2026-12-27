@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WATER_AFTER } from '../src/companion/brain';
 import { candleOf, flowersOf, moodOf, skyOf, waterAt } from '../src/scene/rules';
+import { onArch } from '../src/scene/stage';
 import { HOUR, MINUTE } from '../shared/time';
 import type { Plan, Segment, Session } from '../shared/types';
 
@@ -80,4 +81,13 @@ it('opens one flower for every 25 minutes, up to 8', () => {
 
 it('follows the hour outside', () => {
   expect([0, 5, 6, 8, 9, 16, 17, 19, 20, 23].map((h) => skyOf(new Date(2026, 11, 27, h)))).toEqual(['night', 'night', 'dawn', 'dawn', 'day', 'day', 'dusk', 'dusk', 'night', 'night']);
+});
+
+it('follows the round part of the window from left to right', () => {
+  expect(onArch(0)).toMatchObject({ x: 170, y: 130 });
+  expect(onArch(0.5)).toMatchObject({ x: 380, y: 8 });
+  expect(onArch(1)).toMatchObject({ x: 590, y: 130 });
+  expect(onArch(0.25).x + onArch(0.75).x).toBeCloseTo(760);
+  // Out of the arch: to the left, up, and to the right.
+  expect([onArch(0).nx, onArch(0.5).ny, onArch(1).nx]).toEqual([-1, -1, 1]);
 });

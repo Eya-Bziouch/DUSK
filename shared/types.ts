@@ -193,6 +193,9 @@ export type TimerFont = (typeof TIMER_FONT_CHOICES)[number];
 export const COMPANION_LEVELS = ['auto', 'lively', 'calm', 'off'] as const;
 export type CompanionLevel = (typeof COMPANION_LEVELS)[number];
 
+export const SCENES = ['desk', 'igloo', 'garden', 'candles'] as const;
+export type SceneName = (typeof SCENES)[number];
+
 export const STICKERS = ['flower', 'star', 'book', 'candle', 'fish', 'leaf', 'moon', 'cup'] as const;
 export type StickerName = (typeof STICKERS)[number];
 
@@ -200,6 +203,8 @@ export interface Settings {
   /** By subject id. A subject without one has a coloured dot. */
   subjectStickers: Partial<Record<number, StickerName>>;
   timerFont: TimerFont;
+  /** Where the penguin sits, under the timer. */
+  scene: SceneName;
   companionName: string;
   companionLevel: CompanionLevel;
   /** The penguin may say something, such as the water reminder. */
@@ -223,6 +228,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   subjectStickers: {},
   timerFont: 'titan',
+  scene: 'desk',
   companionName: 'Plume',
   companionLevel: 'auto',
   companionBubbles: true,

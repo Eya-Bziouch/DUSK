@@ -39,8 +39,9 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 - `src/companion/`: the penguin. `brain.ts` decides what it does and when (pure, tested), `Penguin.tsx` is the drawing in named parts,
   `poses.ts` the resting poses and movements, `animator.ts` plays them, `controller.ts` joins them and sleeps between events.
   `pages/PenguinPreview.tsx` shows it alone (Ctrl+Shift+P, only with `npm run dev`).
-- `src/scene/`: the desk under the timer. `rules.ts` turns the session into mood, candle, flowers and sky (pure, tested), `NightDesk.tsx`
-  draws it, `Scene.tsx` connects it. It gets simple values, so it is not drawn again on every tick.
+- `src/scene/`: the place under the timer. `rules.ts` turns the session into mood, candle, flowers and sky (pure, tested), `Scene.tsx` connects it.
+  It gets simple values, so it is not drawn again on every tick. `NightDesk`, `Igloo`, `FlowerGarden` and `CandleRoom` are the four drawings,
+  listed in `scenes.ts`. They share `parts.tsx` (window, candle, flowers, mug, rain) and the 760 by 320 stage in `stage.ts`.
 - `src/decor/`: stickers and `SubjectMark` (`Sticker.tsx`), small drawings for headers, empty pages, corners and dividers (`drawings.tsx`),
   and the penguin asleep. `src/analytics/Garden.tsx` draws the month from `gardenOf` in `shared/stats.ts`.
 - `pages/FocusView.tsx`: only the digits, the penguin and Stop. `focusView` in `state/app.ts` ends with the session or on a page change.
@@ -88,6 +89,9 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
   `subjectStickers` setting, by subject id, so the `subjects` table is unchanged.
 - At most one decoration per card, none in the note editor or scratchpad, `aria-hidden` and `pointer-events-none`. No rose beside a task or form.
 - In the garden a day off is grass, never a dead flower, and nothing there comments on it.
+- In every scene the tall candle shows the time, the pot shows the flowers and the window shows the hour. Other candles are only company.
+  A scene must stay below the buttons above it, and moving things stay away from the penguin's face.
+- Settings draws all four scenes at once, so an SVG `id` in a scene must come from `useId`.
 - Drawing colours are in `Penguin.tsx` and are never used for text.
 - Write everything from scratch. Never copy code, text or branding from UniTracker.
 
@@ -114,4 +118,4 @@ Decoration only: it never changes existing tables, saved data or how the timer, 
 3. Night Desk scene connected to the timer (done)
 4. Companion settings, reduced motion, Focus view, performance check (done)
 5. Garden, stickers, empty states (done)
-6. Three other scenes
+6. Three other scenes, chosen in Settings (done)
