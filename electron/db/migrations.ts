@@ -93,6 +93,34 @@ export const MIGRATIONS: readonly Migration[] = [
       JOIN topics t ON t.id = n.topic_id JOIN subjects s ON s.id = n.subject_id;
     `);
   },
+
+  // 3: sound panel
+  `
+  CREATE TABLE playlists (
+    id INTEGER PRIMARY KEY,
+    uri TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  ) STRICT;
+
+  CREATE TABLE videos (
+    id INTEGER PRIMARY KEY,
+    video_id TEXT,
+    list_id TEXT,
+    start INTEGER NOT NULL DEFAULT 0,
+    title TEXT NOT NULL,
+    saved INTEGER NOT NULL DEFAULT 0,
+    played_at INTEGER NOT NULL,
+    CHECK (video_id IS NOT NULL OR list_id IS NOT NULL)
+  ) STRICT;
+  CREATE UNIQUE INDEX one_row_per_video ON videos(COALESCE(video_id, ''), COALESCE(list_id, ''));
+
+  CREATE TABLE ambient_presets (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    mix TEXT NOT NULL
+  ) STRICT;
+  `,
 ];
 
 export function transaction<T>(db: DatabaseSync, work: () => T): T {

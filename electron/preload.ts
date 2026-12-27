@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { API_METHODS, type Bridge } from '../shared/api';
-import type { NoteInput, TimerState } from '../shared/types';
+import type { NoteInput, SpotifyState, TimerState } from '../shared/types';
 
 type Reply = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -15,14 +15,17 @@ const methods = Object.fromEntries(
   ]),
 );
 
+function subscribe<T>(channel: string, listener: (value: T) => void): () => void {
+  const handler = (_event: unknown, value: T) => listener(value);
+  ipcRenderer.on(channel, handler);
+  return () => void ipcRenderer.off(channel, handler);
+}
+
 const bridge = {
   ...methods,
   saveNoteNow: (input: NoteInput) => void ipcRenderer.sendSync('save-note-now', input),
-  onTimerChange: (listener: (state: TimerState) => void) => {
-    const handler = (_event: unknown, state: TimerState) => listener(state);
-    ipcRenderer.on('timer', handler);
-    return () => ipcRenderer.off('timer', handler);
-  },
+  onTimerChange: (listener: (state: TimerState) => void) => subscribe('timer', listener),
+  onSpotifyChange: (listener: (state: SpotifyState) => void) => subscribe('spotify', listener),
 } as unknown as Bridge;
 
 contextBridge.exposeInMainWorld('dusk', bridge);

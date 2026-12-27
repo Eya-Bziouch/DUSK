@@ -2,6 +2,9 @@ import { BookOpen, NotebookText, Settings as SettingsIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import { APP_NAME } from '../shared/app';
 import { NoteScreen } from './components/NoteScreen';
+import { PlayerWindows } from './sound/PlayerWindows';
+import { SoundBar } from './sound/SoundBar';
+import { useSound } from './sound/store';
 import { SessionDialogs } from './components/SessionDialogs';
 import { Toast } from './components/Toast';
 import { Notes } from './pages/Notes';
@@ -42,7 +45,13 @@ export function App() {
   const { load, setTimer, setPage } = useApp.getState();
   useEffect(() => {
     void load();
-    return window.dusk.onTimerChange(setTimer);
+    void useSound.getState().load();
+    const stopTimer = window.dusk.onTimerChange(setTimer);
+    const stopSpotify = window.dusk.onSpotifyChange((spotify) => useSound.setState({ spotify }));
+    return () => {
+      stopTimer();
+      stopSpotify();
+    };
   }, [load, setTimer]);
   useShortcuts();
 
@@ -67,9 +76,11 @@ export function App() {
           ))}
         </nav>
       </header>
-      <main className="min-h-0 flex-1 px-7 pb-7">
+      <main className="min-h-0 flex-1 px-7 pb-5">
         {ready && (noteFor ? <NoteScreen key={noteFor.id} session={noteFor} /> : page === 'study' ? <Study /> : page === 'notes' ? <Notes /> : <Settings />)}
       </main>
+      <SoundBar />
+      <PlayerWindows />
       <SessionDialogs />
       <Toast />
     </div>

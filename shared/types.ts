@@ -70,6 +70,64 @@ export interface UnclearItem {
   resolved: boolean;
 }
 
+export type SpotifyCommand = 'playpause' | 'pause' | 'next' | 'previous';
+
+export type SpotifyState =
+  /** Spotify is closed, or has not played anything since it opened. */
+  | { status: 'closed' }
+  /** Windows' media controls could not be read. */
+  | { status: 'unavailable' }
+  | {
+      status: 'track';
+      title: string;
+      artist: string;
+      album: string;
+      cover: string | null;
+      playing: boolean;
+      canNext: boolean;
+      canPrevious: boolean;
+      /** Position at `updatedAt` (epoch ms). */
+      positionMs: number;
+      durationMs: number;
+      updatedAt: number;
+    };
+
+export interface Playlist {
+  id: number;
+  uri: string;
+  title: string;
+}
+
+export interface Video {
+  id: number;
+  videoId: string | null;
+  listId: string | null;
+  start: number;
+  title: string;
+  saved: boolean;
+}
+
+export const AMBIENT_SOUNDS = ['rain', 'brown', 'waves', 'wind'] as const;
+export type AmbientSound = (typeof AMBIENT_SOUNDS)[number];
+/** Volume from 0 to 1 of each sound that is playing. */
+export type Mix = Partial<Record<AmbientSound, number>>;
+
+export interface Preset {
+  id: number;
+  name: string;
+  mix: Mix;
+}
+
+export interface Settings {
+  pauseSpotifyForVideo: boolean;
+  ambientVolumes: Record<AmbientSound, number>;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  pauseSpotifyForVideo: false,
+  ambientVolumes: { rain: 0.6, brown: 0.5, waves: 0.6, wind: 0.5 },
+};
+
 export type ExportScope = { kind: 'all' } | { kind: 'subject' | 'note'; id: number };
 
 export interface Gap {

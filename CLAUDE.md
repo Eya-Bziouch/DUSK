@@ -18,11 +18,14 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 - `electron/`: main process. `db/store.ts` holds every query, `db/migrations.ts` the schema, `timer.ts` the
   running session, sleep detection and recovery.
 - `electron/native/MediaHelper.cs`: reads and controls the Spotify desktop app. Built with the C# 5 compiler that
-  ships with Windows, so no Visual Studio is needed. Not shown in the interface yet (phase 3).
+  ships with Windows, so no Visual Studio is needed. `electron/spotify.ts` keeps it running and restarts it.
+- `shared/links.ts`: reads YouTube and Spotify links. `electron/lookup.ts` asks those sites for a public title.
 - `electron/export.ts`: plans and writes the Markdown export. `shared/markdown.ts` converts one note.
 - `shared/note.ts`: the note template and the "still unclear" rules, which depend on the heading text `UNCLEAR_HEADING`.
-- `src/`: React interface. `state/app.ts` is the only store. Colours are CSS variables in `styles.css`.
+- `src/`: React interface. `state/app.ts` is the main store. Colours are CSS variables in `styles.css`.
   `editor/` is the TipTap editor, shared by the note step after Stop and the Notes page.
+- `src/sound/`: bottom sound bar, its three tabs, floating windows, and its own store (`store.ts`).
+- `public/ambient-worklet.js`: generates rain, brown noise, waves and wind live, without loops. `tests/ambient.test.ts` measures it.
 - `tests/`: Vitest.
 
 ## Conventions
@@ -36,6 +39,8 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 - Deleting sets `deleted_at`, so undo works. Always ask first.
 - Gold (`primary`) is only for the running timer, the main button and today's date. `selected` is a fill, never text.
   In the light theme, don't put `success` text on `raised`.
+- The video player must stay visible and at least 200 by 200 pixels (YouTube's rules), so minimising shrinks it.
+- Don't remount `PlayerWindows` on page change: moving the iframe reloads the video.
 - The preload script must stay a single file, because it is sandboxed.
 - Write everything from scratch. Never copy code, text or branding from UniTracker.
 
@@ -48,7 +53,7 @@ Set `DUSK_DATA_DIR` to use another folder, for example in tests.
 
 1. Core loop (done)
 2. Notes: tree, search, tags, "Still unclear", Markdown export (done)
-3. Sound panel: Spotify with floating pop-out, ambient sounds, YouTube
+3. Sound panel: Spotify with floating pop-out, ambient sounds, YouTube (done)
 4. Pomodoro (one run is one session, breaks not counted), countdown, tasks, calendar (weeks start on Monday), scratchpad
 5. Analytics and habits
 6. Tray, notifications, shortcuts, backup and restore, light theme, installer, README

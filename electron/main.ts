@@ -5,11 +5,14 @@ import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { API_METHODS, type Api, type ApiMethod } from '../shared/api';
 import { APP_ID, APP_NAME } from '../shared/app';
+import { parseSpotify, parseYouTube, spotifyPage, videoPage } from '../shared/links';
 import type { ExportScope, NoteInput } from '../shared/types';
 import { migrate, MIGRATIONS, schemaVersion } from './db/migrations';
 import { Store } from './db/store';
 import { conflicts, planExport, writeExport } from './export';
+import { lookUpTitle } from './lookup';
 import { selfTest } from './selftest';
+import { Spotify } from './spotify';
 import { TICK_MS, Timer } from './timer';
 import { identifyToYouTube } from './youtube';
 
@@ -146,7 +149,7 @@ async function exportNotes(store: Store, scope: ExportScope): Promise<number | n
   return wanted.length;
 }
 
-function connect(store: Store, timer: Timer): void {
+function connect(store: Store, timer: Timer, spotify: Spotify): void {
   const api: Api = {
     getTimer: () => timer.state(),
     startSession: (subjectId, topic) => timer.start(subjectId, topic),
@@ -177,6 +180,38 @@ function connect(store: Store, timer: Timer): void {
     resolveUnclear: (item, resolved) => store.resolveUnclear(item, resolved),
     saveImage: (mime, data) => store.saveImage(mime, data),
     exportNotes: (scope) => exportNotes(store, scope),
+    getSettings: () => store.getSettings(),
+    changeSettings: (changes) => store.changeSettings(changes),
+    getSpotify: () => spotify.state,
+    controlSpotify: (command) => spotify.send(command),
+    openSpotify: async (id) => {
+      const uri = id === null ? 'spotify:' : store.listPlaylists().find((p) => p.id === id)?.uri;
+      if (!uri) throw new Error('This playlist is no longer in your list.');
+      await shell.openExternal(uri).catch(() => {
+        throw new Error('Spotify could not be opened. Is it installed?');
+      });
+    },
+    listPlaylists: () => store.listPlaylists(),
+    addPlaylist: async (link, name) => {
+      const uri = parseSpotify(link);
+      if (!uri) throw new Error('This is not a Spotify link. In Spotify, choose Share, then Copy link.');
+      const title = name.trim() || (await lookUpTitle('spotify', spotifyPage(uri)));
+      return title ? store.addPlaylist(uri, title) : null;
+    },
+    removePlaylist: (id) => store.removePlaylist(id),
+    listVideos: () => store.listVideos(),
+    addVideo: async (link) => {
+      const parsed = parseYouTube(link);
+      if (!parsed) throw new Error('This is not a YouTube video or playlist link.');
+      return store.playVideo(parsed, await lookUpTitle('youtube', videoPage({ ...parsed, start: 0 })));
+    },
+    replayVideo: (id) => store.playVideo(store.getVideo(id), null),
+    setVideoSaved: (id, saved) => store.setVideoSaved(id, saved),
+    removeVideo: (id) => store.removeVideo(id),
+    openVideoInBrowser: (id) => shell.openExternal(videoPage(store.getVideo(id))),
+    listPresets: () => store.listPresets(),
+    savePreset: (name, mix) => store.savePreset(name, mix),
+    removePreset: (id) => store.removePreset(id),
   };
 
   ipcMain.handle('api', async (_event, name: ApiMethod, args: unknown[]) => {
@@ -215,7 +250,10 @@ function start(): void {
   const store = new Store(db);
   const timer = new Timer(store);
   serve(store);
-  connect(store, timer);
+  const spotify = new Spotify(helperPath, (state) => {
+    if (window && !window.isDestroyed()) window.webContents.send('spotify', state);
+  });
+  connect(store, timer, spotify);
 
   const tick = () => {
     if (timer.tick()) window?.webContents.send('timer', timer.state());
@@ -223,7 +261,10 @@ function start(): void {
   setInterval(tick, TICK_MS);
   powerMonitor.on('suspend', tick);
   powerMonitor.on('resume', tick);
-  app.on('will-quit', () => db.close());
+  app.on('will-quit', () => {
+    spotify.close();
+    db.close();
+  });
 
   window = createWindow(timer);
   app.on('second-instance', () => {
@@ -243,6 +284,8 @@ if (!selfTestFile && !app.requestSingleInstanceLock()) {
   void app.whenReady().then(async () => {
     if (!devUrl) Menu.setApplicationMenu(null);
     identifyToYouTube(session.defaultSession);
+    // Only the video player's full screen needs a permission.
+    session.defaultSession.setPermissionRequestHandler((_contents, permission, done) => done(permission === 'fullscreen'));
     if (selfTestFile) {
       serve(null);
       await selfTest(selfTestFile, helperPath, app.commandLine.hasSwitch('self-test-controls'));

@@ -2,20 +2,28 @@ import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { IMAGE_URL, NOTE_TEMPLATE, plainText, previewOf, setResolved, unclearEntries, type DocNode } from '../../shared/note';
 import { cutGap } from '../../shared/time';
+import type { VideoLink } from '../../shared/links';
 import {
+  AMBIENT_SOUNDS,
+  DEFAULT_SETTINGS,
   SEARCH_MARK,
   type Gap,
+  type Mix,
   type Note,
   type NoteInput,
   type NoteSummary,
+  type Playlist,
+  type Preset,
   type SearchHit,
   type Segment,
   type Session,
   type SessionPage,
+  type Settings,
   type Subject,
   type SubjectInput,
   type Topic,
   type UnclearItem,
+  type Video,
 } from '../../shared/types';
 import type { StoredImage } from '../export';
 import { transaction } from './migrations';
@@ -44,6 +52,7 @@ const NOTE_TABLES = `
   WHERE n.deleted_at IS NULL`;
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+const RECENT_VIDEOS = 15;
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 
 /** All reads and writes of the database. Every method leaves the data consistent. */
@@ -328,6 +337,113 @@ export class Store {
     return row ? { mime: String(row.mime), data: row.data as Uint8Array } : null;
   }
 
+  // Settings and sound
+
+  getSettings(): Settings {
+    const stored = Object.fromEntries(
+      this.db.prepare('SELECT key, value FROM settings').all().map((r) => [String(r.key), JSON.parse(String(r.value))]),
+    ) as Partial<Settings>;
+    return { ...DEFAULT_SETTINGS, ...stored };
+  }
+
+  changeSettings(changes: Partial<Settings>): Settings {
+    const save = this.db.prepare(
+      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+    );
+    transaction(this.db, () => {
+      for (const [key, value] of Object.entries(changes)) {
+        if (!(key in DEFAULT_SETTINGS)) throw new Error('Unknown setting.');
+        save.run(key, JSON.stringify(value));
+      }
+    });
+    return this.getSettings();
+  }
+
+  listPlaylists(): Playlist[] {
+    return this.db
+      .prepare('SELECT id, uri, title FROM playlists ORDER BY title COLLATE NOCASE')
+      .all()
+      .map((r) => ({ id: Number(r.id), uri: String(r.uri), title: String(r.title) }));
+  }
+
+  addPlaylist(uri: string, title: string): Playlist {
+    const row = this.db
+      .prepare(
+        `INSERT INTO playlists (uri, title, created_at) VALUES (?, ?, ?)
+         ON CONFLICT (uri) DO UPDATE SET title = excluded.title RETURNING id`,
+      )
+      .get(uri, title, this.now());
+    return { id: Number(row!.id), uri, title };
+  }
+
+  removePlaylist(id: number): void {
+    this.db.prepare('DELETE FROM playlists WHERE id = ?').run(id);
+  }
+
+  listVideos(): Video[] {
+    return this.db.prepare('SELECT * FROM videos ORDER BY saved DESC, played_at DESC, id DESC').all().map(toVideo);
+  }
+
+  /** Remembers a video as just played. Without a title, the one already known is kept. */
+  playVideo(link: VideoLink, title: string | null): Video {
+    return transaction(this.db, () => {
+      const row = this.db
+        .prepare(
+          `INSERT INTO videos (video_id, list_id, start, title, played_at) VALUES (?, ?, ?, COALESCE(?, ?), ?)
+           ON CONFLICT DO UPDATE SET start = excluded.start, title = COALESCE(?, title), played_at = excluded.played_at
+           RETURNING *`,
+        )
+        .get(link.videoId, link.listId, link.start, title, link.videoId ? 'YouTube video' : 'YouTube playlist', this.now(), title);
+      this.db
+        .prepare(
+          `DELETE FROM videos WHERE saved = 0 AND id NOT IN
+           (SELECT id FROM videos WHERE saved = 0 ORDER BY played_at DESC, id DESC LIMIT ?)`,
+        )
+        .run(RECENT_VIDEOS);
+      return toVideo(row!);
+    });
+  }
+
+  getVideo(id: number): Video {
+    const row = this.db.prepare('SELECT * FROM videos WHERE id = ?').get(id);
+    if (!row) throw new Error('This video is no longer in your list.');
+    return toVideo(row);
+  }
+
+  setVideoSaved(id: number, saved: boolean): void {
+    this.db.prepare('UPDATE videos SET saved = ? WHERE id = ?').run(Number(saved), id);
+  }
+
+  removeVideo(id: number): void {
+    this.db.prepare('DELETE FROM videos WHERE id = ?').run(id);
+  }
+
+  listPresets(): Preset[] {
+    return this.db
+      .prepare('SELECT id, name, mix FROM ambient_presets ORDER BY name')
+      .all()
+      .map((r) => ({ id: Number(r.id), name: String(r.name), mix: JSON.parse(String(r.mix)) as Mix }));
+  }
+
+  savePreset(name: string, mix: Mix): Preset {
+    const clean = name.trim();
+    if (!clean) throw new Error('Give the preset a name.');
+    const sounds = AMBIENT_SOUNDS.filter((s) => mix[s] !== undefined);
+    if (sounds.length === 0) throw new Error('Play at least one sound first.');
+    const kept = Object.fromEntries(sounds.map((s) => [s, Math.min(1, Math.max(0, Number(mix[s])))])) as Mix;
+    const row = this.db
+      .prepare(
+        `INSERT INTO ambient_presets (name, mix) VALUES (?, ?)
+         ON CONFLICT (name) DO UPDATE SET mix = excluded.mix RETURNING id, name`,
+      )
+      .get(clean, JSON.stringify(kept));
+    return { id: Number(row!.id), name: String(row!.name), mix: kept };
+  }
+
+  removePreset(id: number): void {
+    this.db.prepare('DELETE FROM ambient_presets WHERE id = ?').run(id);
+  }
+
   // Helpers
 
   private useTopic(subjectId: number, topicName: string): number {
@@ -441,6 +557,17 @@ function toSubject(r: Row): Subject {
     color: String(r.color),
     weeklyGoalMinutes: r.weekly_goal_minutes === null ? null : Number(r.weekly_goal_minutes),
     archived: r.archived === 1,
+  };
+}
+
+function toVideo(r: Row): Video {
+  return {
+    id: Number(r.id),
+    videoId: r.video_id === null ? null : String(r.video_id),
+    listId: r.list_id === null ? null : String(r.list_id),
+    start: Number(r.start),
+    title: String(r.title),
+    saved: r.saved === 1,
   };
 }
 

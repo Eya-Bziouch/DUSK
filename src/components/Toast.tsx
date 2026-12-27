@@ -15,7 +15,7 @@ export function Toast() {
   return (
     <div
       role={toast.error ? 'alert' : 'status'}
-      className="fixed bottom-6 left-1/2 z-10 flex max-w-lg -translate-x-1/2 items-center gap-3 rounded-2xl border border-raised bg-card py-2 pr-2 pl-5 shadow-lg shadow-black/20"
+      className="fixed top-18 left-1/2 z-40 flex max-w-lg -translate-x-1/2 items-center gap-3 rounded-2xl border border-raised bg-card py-2 pr-2 pl-5 shadow-lg shadow-black/20"
     >
       <span className={toast.error ? 'text-danger' : ''}>{toast.message}</span>
       {toast.undo && (

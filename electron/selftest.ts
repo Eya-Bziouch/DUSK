@@ -3,7 +3,8 @@ import { writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { migrate } from './db/migrations';
-import { Spotify, type SpotifyMessage } from './spotify';
+import type { SpotifyState } from '../shared/types';
+import { Spotify } from './spotify';
 
 /**
  * Checks the parts that can behave differently once packaged. Run with:
@@ -36,17 +37,17 @@ function testSqlite() {
 }
 
 async function testSpotify(helperPath: string, controls: boolean) {
-  const messages: SpotifyMessage[] = [];
-  const spotify = new Spotify(helperPath, (m) => messages.push(m));
-  const track = () => messages.findLast((m) => m.type === 'track');
+  let state: SpotifyState | null = null;
+  const spotify = new Spotify(helperPath, (s) => (state = s));
+  const track = () => (state?.status === 'track' ? state : null);
   const until = async (test: () => boolean) => {
     for (let i = 0; i < 50 && !test(); i++) await sleep(100);
     return test();
   };
   try {
-    await until(() => messages.length > 0);
+    await until(() => state !== null);
     const first = track();
-    if (!first) return { ok: false, messages: messages.slice(0, 3) };
+    if (!first) return { ok: false, state };
     const read = { hasTitle: !!first.title, hasArtist: !!first.artist, hasCover: !!first.cover };
     if (!controls) return { ok: true, ...read };
     spotify.send('playpause');

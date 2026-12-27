@@ -1,5 +1,5 @@
 // Reads and controls the Spotify desktop app through the Windows media session API.
-// stdout: one JSON object per line. stdin: playpause | next | previous | quit.
+// stdout: one JSON object per line. stdin: playpause | pause | next | previous | quit.
 // Must stay C# 5: it is built with the compiler that ships with Windows.
 using System;
 using System.Collections.Generic;
@@ -18,8 +18,7 @@ static class MediaHelper
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
     static GlobalSystemMediaTransportControlsSessionManager manager;
     static GlobalSystemMediaTransportControlsSession current;
-    static string lastTrack = "";
-    static string lastCover;
+    static string sentCover;
 
     static int Main()
     {
@@ -74,14 +73,15 @@ static class MediaHelper
                 current.TimelinePropertiesChanged += OnTimeline;
             }
         }
-        Emit();
+        Emit(true);
     }
 
-    static void OnMedia(GlobalSystemMediaTransportControlsSession s, MediaPropertiesChangedEventArgs e) { Emit(); }
-    static void OnPlayback(GlobalSystemMediaTransportControlsSession s, PlaybackInfoChangedEventArgs e) { Emit(); }
-    static void OnTimeline(GlobalSystemMediaTransportControlsSession s, TimelinePropertiesChangedEventArgs e) { Emit(); }
+    static void OnMedia(GlobalSystemMediaTransportControlsSession s, MediaPropertiesChangedEventArgs e) { Emit(true); }
+    static void OnPlayback(GlobalSystemMediaTransportControlsSession s, PlaybackInfoChangedEventArgs e) { Emit(false); }
+    static void OnTimeline(GlobalSystemMediaTransportControlsSession s, TimelinePropertiesChangedEventArgs e) { Emit(false); }
 
-    static async void Emit()
+    // The cover can arrive in a later event than the title, so every media event reads it again.
+    static async void Emit(bool readCover)
     {
         await Emitting.WaitAsync();
         try
@@ -89,34 +89,33 @@ static class MediaHelper
             var session = current;
             if (session == null)
             {
-                lastTrack = "";
-                lastCover = null;
+                sentCover = null;
                 Write(new Dictionary<string, object> { { "type", "closed" } });
                 return;
             }
             var media = await session.TryGetMediaPropertiesAsync().ToTask();
             var playback = session.GetPlaybackInfo();
             var timeline = session.GetTimelineProperties();
-            string track = media.Title + "\n" + media.Artist + "\n" + media.AlbumTitle;
-            if (track != lastTrack || lastCover == null)
-            {
-                lastCover = await ReadCover(media);
-                lastTrack = track;
-            }
-            Write(new Dictionary<string, object>
+            var message = new Dictionary<string, object>
             {
                 { "type", "track" },
                 { "title", media.Title },
                 { "artist", media.Artist },
                 { "album", media.AlbumTitle },
-                { "cover", lastCover },
                 { "playing", playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing },
                 { "canNext", playback.Controls.IsNextEnabled },
                 { "canPrevious", playback.Controls.IsPreviousEnabled },
                 { "positionMs", (long)timeline.Position.TotalMilliseconds },
                 { "durationMs", (long)timeline.EndTime.TotalMilliseconds },
                 { "updatedAt", timeline.LastUpdatedTime.ToUnixTimeMilliseconds() },
-            });
+            };
+            if (readCover)
+            {
+                string cover = await ReadCover(media);
+                if (cover == null || cover != sentCover) message["cover"] = cover;
+                sentCover = cover;
+            }
+            Write(message);
         }
         catch (Exception e)
         {
@@ -149,6 +148,7 @@ static class MediaHelper
             if (session != null)
             {
                 if (name == "playpause") ok = await session.TryTogglePlayPauseAsync().ToTask();
+                else if (name == "pause") ok = await session.TryPauseAsync().ToTask();
                 else if (name == "next") ok = await session.TrySkipNextAsync().ToTask();
                 else if (name == "previous") ok = await session.TrySkipPreviousAsync().ToTask();
             }

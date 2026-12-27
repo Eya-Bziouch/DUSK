@@ -13,9 +13,9 @@ export function StudyCard({ today, now }: { today: Day | undefined; now: number 
   const running = active?.status === 'running';
 
   return (
-    <section aria-label="Stopwatch" className="flex flex-col rounded-3xl bg-card p-8">
+    <section aria-label="Stopwatch" className="flex min-h-0 flex-col overflow-y-auto rounded-3xl bg-card p-8 [@media(max-height:760px)]:py-5">
       {active ? <ActiveSession now={now} /> : hasSubjects ? <StartForm /> : <FirstSubject />}
-      <div className={active ? 'pt-10' : 'mt-auto pt-10'}>
+      <div className={active ? 'pt-6' : 'mt-auto pt-6'}>
         <DayStrip day={today} now={now} running={running} />
       </div>
     </section>
@@ -24,7 +24,7 @@ export function StudyCard({ today, now }: { today: Day | undefined; now: number 
 
 function Clock({ ms, tone }: { ms: number; tone: string }) {
   return (
-    <div role="timer" className={`digits font-serif text-[clamp(5rem,9.5vw,9rem)] leading-none font-light tracking-tight ${tone}`}>
+    <div role="timer" className={`digits font-serif text-[clamp(4rem,min(9.5vw,15vh),9rem)] leading-none font-light tracking-tight ${tone}`}>
       {formatClock(ms)}
     </div>
   );
@@ -83,7 +83,7 @@ function StartForm() {
   return (
     <form
       id="start-form"
-      className="grid gap-7"
+      className="grid gap-7 [@media(max-height:760px)]:gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (typed) void start(subjectId, topic);

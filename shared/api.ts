@@ -1,16 +1,23 @@
 import type {
   ExportScope,
+  Mix,
   Note,
   NoteInput,
   NoteSummary,
+  Playlist,
+  Preset,
   SearchHit,
   Session,
   SessionPage,
+  Settings,
+  SpotifyCommand,
+  SpotifyState,
   Subject,
   SubjectInput,
   TimerState,
   Topic,
   UnclearItem,
+  Video,
 } from './types';
 
 /** Every call the interface can make to the main process. */
@@ -49,6 +56,32 @@ export interface Api {
   saveImage(mime: string, data: Uint8Array): string;
   /** Asks for a folder. Returns the number of notes written, or null when cancelled. */
   exportNotes(scope: ExportScope): Promise<number | null>;
+
+  getSettings(): Settings;
+  changeSettings(changes: Partial<Settings>): Settings;
+
+  getSpotify(): SpotifyState;
+  controlSpotify(command: SpotifyCommand): void;
+  /** Opens a playlist in the Spotify app, or just the app. */
+  openSpotify(playlistId: number | null): Promise<void>;
+  listPlaylists(): Playlist[];
+  /** Returns null when the name could not be found and must be typed. */
+  addPlaylist(link: string, name: string): Promise<Playlist | null>;
+  removePlaylist(id: number): void;
+
+  /** Saved videos first, then the most recent ones. */
+  listVideos(): Video[];
+  /** Remembers a pasted link as recently played. */
+  addVideo(link: string): Promise<Video>;
+  replayVideo(id: number): Video;
+  setVideoSaved(id: number, saved: boolean): void;
+  removeVideo(id: number): void;
+  openVideoInBrowser(id: number): Promise<void>;
+
+  listPresets(): Preset[];
+  /** Saving under an existing name replaces that preset. */
+  savePreset(name: string, mix: Mix): Preset;
+  removePreset(id: number): void;
 }
 
 export type ApiMethod = keyof Api;
@@ -83,6 +116,23 @@ export const API_METHODS: readonly ApiMethod[] = [
   'resolveUnclear',
   'saveImage',
   'exportNotes',
+  'getSettings',
+  'changeSettings',
+  'getSpotify',
+  'controlSpotify',
+  'openSpotify',
+  'listPlaylists',
+  'addPlaylist',
+  'removePlaylist',
+  'listVideos',
+  'addVideo',
+  'replayVideo',
+  'setVideoSaved',
+  'removeVideo',
+  'openVideoInBrowser',
+  'listPresets',
+  'savePreset',
+  'removePreset',
 ];
 
 /** What the preload script exposes as `window.dusk`. */
@@ -92,4 +142,5 @@ export type Bridge = {
   /** Blocks until the note is on disk. Only for the moment the window is closing. */
   saveNoteNow(input: NoteInput): void;
   onTimerChange(listener: (state: TimerState) => void): () => void;
+  onSpotifyChange(listener: (state: SpotifyState) => void): () => void;
 };
