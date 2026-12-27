@@ -1,0 +1,97 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/hanken-grotesk';
+@import '@fontsource-variable/newsreader';
+
+:root {
+  --bg: #1c1628;
+  --card: #2a2239;
+  --raised: #463a5d;
+  --text: #f6f1fa;
+  --muted: #b9acc6;
+  --primary: #f5e2ab;
+  --on-primary: #1c1628;
+  --selected: #66547c;
+  --on-selected: #f6f1fa;
+  --accent: #aa87af;
+  --success: #9cc5ae;
+  --danger: #e79aa6;
+  --on-danger: #1c1628;
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --bg: #fbf7ee;
+  --card: #ffffff;
+  --raised: #e6ddeb;
+  --text: #1c1628;
+  --muted: #66547c;
+  --primary: #463a5d;
+  --on-primary: #f6f1fa;
+  --selected: #aa87af;
+  --on-selected: #1c1628;
+  --success: #3f7359;
+  --danger: #a8404f;
+  --on-danger: #ffffff;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-raised: var(--raised);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-selected: var(--selected);
+  --color-on-selected: var(--on-selected);
+  --color-accent: var(--accent);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --font-sans: 'Hanken Grotesk Variable', 'Segoe UI', sans-serif;
+  --font-serif: 'Newsreader Variable', Georgia, serif;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    user-select: none;
+  }
+  button, summary, [role='option'] { cursor: pointer; }
+  button:disabled { cursor: default; }
+  input, textarea, .note-body { user-select: text; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::selection { background: var(--selected); color: var(--on-selected); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--raised); border: 3px solid transparent; background-clip: padding-box; border-radius: 9px; }
+  dialog::backdrop { background: rgb(12 8 20 / 0.6); }
+}
+
+@utility digits {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.note-body .tiptap { outline: none; min-height: 100%; font-size: 16px; line-height: 1.65; }
+.note-body .tiptap > * + * { margin-top: 0.6em; }
+.note-body h1, .note-body h2, .note-body h3 { font-family: var(--font-serif); font-weight: 500; line-height: 1.25; }
+.note-body h1 { font-size: 1.7em; }
+.note-body h2 { font-size: 1.4em; }
+.note-body h3 { font-size: 1.25em; color: var(--accent); }
+.note-body .tiptap > * + :is(h1, h2, h3) { margin-top: 1.5em; }
+.note-body ul { list-style: disc; padding-left: 1.4em; }
+.note-body ol { list-style: decimal; padding-left: 1.4em; }
+.note-body a { text-decoration: underline; text-underline-offset: 3px; }
+.note-body blockquote { padding-left: 1em; border-left: 1px solid var(--accent); color: var(--muted); }
+.note-body code { font-family: 'Cascadia Code', Consolas, monospace; font-size: 0.9em; background: var(--raised); border-radius: 5px; padding: 0.1em 0.35em; }
+.note-body pre { background: var(--bg); border-radius: 10px; padding: 0.9em 1.1em; overflow-x: auto; }
+.note-body pre code { background: none; padding: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}

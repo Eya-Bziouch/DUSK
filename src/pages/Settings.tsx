@@ -1,0 +1,52 @@
+import { Archive, ArchiveRestore, Pencil, Plus } from 'lucide-react';
+import { useState } from 'react';
+import type { Subject } from '../../shared/types';
+import { SubjectForm } from '../components/SubjectForm';
+import { Button, Dialog, Dot, IconButton } from '../components/ui';
+import { messageOf, useApp } from '../state/app';
+
+export function Settings() {
+  const subjects = useApp((s) => s.subjects);
+  const { saveSubject, notify } = useApp.getState();
+  const [editing, setEditing] = useState<Subject | 'new' | null>(null);
+
+  const setArchived = (subject: Subject, archived: boolean) =>
+    saveSubject(subject.id, { ...subject, archived }).then(
+      () => notify(archived ? `${subject.name} archived. Its sessions and notes are kept.` : `${subject.name} is active again.`),
+      (e: unknown) => notify(messageOf(e), { error: true }),
+    );
+
+  return (
+    <div className="mx-auto h-full w-full max-w-2xl overflow-y-auto">
+      <div className="flex items-end justify-between pb-5">
+        <h1 className="font-serif text-4xl">Subjects</h1>
+        <Button onClick={() => setEditing('new')}><Plus size={17} /> New subject</Button>
+      </div>
+      {subjects.length === 0 && <p className="text-muted">Add a subject to start tracking your study time.</p>}
+      <ul className="grid gap-2">
+        {subjects.map((s) => (
+          <li key={s.id} className="flex items-center gap-4 rounded-2xl bg-card px-5 py-3">
+            <Dot color={s.color} />
+            <div className="min-w-0 flex-1">
+              <p className={`truncate font-medium ${s.archived ? 'text-muted' : ''}`}>{s.name}</p>
+              <p className="digits text-sm text-muted">
+                {s.archived ? 'Archived' : s.weeklyGoalMinutes ? `Goal: ${+(s.weeklyGoalMinutes / 60).toFixed(2)} h a week` : 'No weekly goal'}
+              </p>
+            </div>
+            <IconButton label={`Edit ${s.name}`} onClick={() => setEditing(s)}><Pencil size={16} /></IconButton>
+            <IconButton label={s.archived ? `Restore ${s.name}` : `Archive ${s.name}`} onClick={() => void setArchived(s, !s.archived)}>
+              {s.archived ? <ArchiveRestore size={17} /> : <Archive size={17} />}
+            </IconButton>
+          </li>
+        ))}
+      </ul>
+      {editing && (
+        <Dialog title={editing === 'new' ? 'New subject' : 'Edit subject'} actions={null} onCancel={() => setEditing(null)}>
+          <div className="pt-3 text-text">
+            <SubjectForm subject={editing === 'new' ? undefined : editing} onCancel={() => setEditing(null)} onDone={() => setEditing(null)} />
+          </div>
+        </Dialog>
+      )}
+    </div>
+  );
+}

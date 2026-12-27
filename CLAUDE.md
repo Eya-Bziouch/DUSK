@@ -1,0 +1,49 @@
+# Dusk
+
+A personal, local-only study app for one Windows user. Core loop: pick a subject and topic, start the
+timer, stop, write a note. No accounts, server, telemetry or AI features.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Runs the app with hot reload for `src/`. Restart it after changing `electron/` |
+| `npm run typecheck`, `npm run lint`, `npm test` | Checks. All three must pass before a commit |
+| `npm run pack` | Builds `release/win-unpacked/Dusk.exe` |
+| `release\win-unpacked\Dusk.exe --self-test=C:\path\out.json` | Checks SQLite, Spotify and YouTube in the packaged app. Add `--self-test-controls` to also toggle Spotify playback (audible) |
+
+## Structure
+
+- `shared/`: types, the API contract (`api.ts`) and time calculations used by both sides. The app name is in `app.ts`.
+- `electron/`: main process. `db/store.ts` holds every query, `db/migrations.ts` the schema, `timer.ts` the
+  running session, sleep detection and recovery.
+- `electron/native/MediaHelper.cs`: reads and controls the Spotify desktop app. Built with the C# 5 compiler that
+  ships with Windows, so no Visual Studio is needed. Not shown in the interface yet (phase 3).
+- `src/`: React interface. `state/app.ts` is the only store. Colours are CSS variables in `styles.css`.
+- `tests/`: Vitest.
+
+## Conventions
+
+- The main process owns the timer and the data. The interface calls `window.dusk.*` and never keeps its own count.
+- To add an API call: add it to `Api` and `API_METHODS` in `shared/api.ts`, then to `api` in `electron/main.ts`.
+- Durations always come from timestamps (`segments`), never from counting ticks.
+- Never edit a shipped migration. Append a new one.
+- Deleting sets `deleted_at`, so undo works. Always ask first.
+- Gold (`primary`) is only for the running timer, the main button and today's date. `selected` is a fill, never text.
+  In the light theme, don't put `success` text on `raised`.
+- The preload script must stay a single file, because it is sandboxed.
+- Write everything from scratch. Never copy code, text or branding from UniTracker.
+
+## Data
+
+The database is `%APPDATA%\dusk-study\dusk.db`. Development uses `dusk-study-dev`.
+Set `DUSK_DATA_DIR` to use another folder, for example in tests.
+
+## Phases
+
+1. Core loop (done)
+2. Notes: tree, search, tags, "Still unclear", Markdown export
+3. Sound panel: Spotify with floating pop-out, ambient sounds, YouTube
+4. Pomodoro (one run is one session, breaks not counted), countdown, tasks, calendar (weeks start on Monday), scratchpad
+5. Analytics and habits
+6. Tray, notifications, shortcuts, backup and restore, light theme, installer, README
