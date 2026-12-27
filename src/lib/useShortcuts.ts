@@ -15,7 +15,7 @@ function pageOf(e: KeyboardEvent): Page | undefined {
 export function useShortcuts(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const { timer, noteFor, shortSession, togglePause, stop, setPage, setSearching } = useApp.getState();
+      const { timer, finished, openNote, noteFor, shortSession, togglePause, stop, setPage, setSearching } = useApp.getState();
       if (e.repeat || noteFor || shortSession || document.querySelector('dialog[open]')) return;
       // AltGr arrives as Ctrl and Alt together, and types characters.
       const ctrl = e.ctrlKey && !e.altKey && !e.shiftKey;
@@ -28,9 +28,13 @@ export function useShortcuts(): void {
         e.preventDefault();
         return setSearching(true);
       }
-      if (e.ctrlKey && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p') {
+      if (import.meta.env.DEV && e.ctrlKey && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p') {
         e.preventDefault();
         return setPage('penguin');
+      }
+      if (finished && ctrl && e.key === 'Enter') {
+        e.preventDefault();
+        return openNote(finished);
       }
       if (!timer.active || timer.needsRecovery || timer.gap) return;
       if (ctrl && e.key === 'Enter') {

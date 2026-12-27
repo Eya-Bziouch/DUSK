@@ -1,4 +1,5 @@
 import { ACTION_MS, type Action, type Mood } from './brain';
+import { loop, onBeat } from './loop';
 import { CLIPS, PARTS, poseOf, type Part, type Placement, type Pose } from './poses';
 
 const SOFT = 'cubic-bezier(0.45, 0, 0.4, 1)';
@@ -69,7 +70,7 @@ export class Animator {
     const head = this.parts.get('nod')!;
     if (on) {
       const at = (y: number, r: number) => ({ transform: `translate(0px, ${y}px) rotate(${r}deg)`, easing: 'ease-in-out' });
-      this.nodding = head.animate([at(0, 0), at(4, 1.4), at(0, 0), at(4, -1.4), at(0, 0)], { duration: 3200, iterations: Infinity });
+      this.nodding = loop(head, [at(0, 0), at(4, 1.4), at(0, 0), at(4, -1.4), at(0, 0)], 3.2);
     } else {
       this.release(head, this.nodding!);
       this.nodding = null;
@@ -81,7 +82,7 @@ export class Animator {
     if (on === (this.breathing !== null)) return;
     this.breathing?.cancel();
     this.breathing = on
-      ? this.box.animate([{ transform: 'scale(1, 1)' }, { transform: 'scale(0.995, 1.017)' }], { duration: 2000, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' })
+      ? loop(this.box, [{ transform: 'scale(1, 1)', easing: 'ease-in-out' }, { transform: 'scale(0.995, 1.017)' }], 2, true)
       : null;
   }
 
@@ -90,7 +91,10 @@ export class Animator {
   }
 
   thaw(): void {
-    for (const a of this.box.getAnimations({ subtree: true })) a.play();
+    for (const a of this.box.getAnimations({ subtree: true })) {
+      if (a === this.breathing || a === this.nodding) onBeat(a);
+      else a.play();
+    }
   }
 
   /** Ends everything at once, without a transition. */

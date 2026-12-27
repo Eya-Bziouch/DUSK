@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import type { Action } from './brain';
+import type { Action, Mood } from './brain';
 import { Controller, type View } from './controller';
 import { Penguin } from './Penguin';
 
@@ -9,13 +9,15 @@ export interface CompanionHandle {
 
 interface Props extends View {
   ref?: Ref<CompanionHandle>;
+  /** The mood it is in when it appears. The present one if left out. */
+  first?: Mood;
   onAction?: (action: Action) => void;
   /** Clicking the notebook it holds out when a session is done. */
   onNotebook?: () => void;
 }
 
 /** The penguin, as wide as its container. It is only decoration, so screen readers skip it. */
-export function Companion({ ref, world, music, night, still, bubbles, onAction, onNotebook }: Props) {
+export function Companion({ ref, world, music, night, still, bubbles, first, onAction, onNotebook }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const controller = useRef<Controller | null>(null);
   const notify = useRef(onAction);
@@ -31,8 +33,8 @@ export function Companion({ ref, world, music, night, still, bubbles, onAction, 
     return () => own.destroy();
   }, []);
   useEffect(() => {
-    controller.current!.update({ world: { mood, level, waterAt, pace }, music, night, still, bubbles });
-  }, [mood, level, waterAt, pace, music, night, still, bubbles]);
+    controller.current!.update({ world: { mood, level, waterAt, pace }, music, night, still, bubbles }, first);
+  }, [mood, level, waterAt, pace, music, night, still, bubbles, first]);
   useImperativeHandle(ref, () => ({ play: (action) => controller.current?.play(action) }), []);
 
   return (

@@ -28,10 +28,11 @@ export class Controller {
     document.addEventListener('visibilitychange', this.onVisibility);
   }
 
-  update(view: View): void {
+  /** `first` is the mood to begin from, when something should be seen to happen. */
+  update(view: View, first = view.world.mood): void {
     const before = this.view;
     this.view = view;
-    this.brain ??= wake(view.world, Date.now());
+    this.brain ??= wake({ ...view.world, mood: first }, Date.now());
     if (view.still && !before?.still) this.animator.stop();
     if (!before || before.world.mood !== view.world.mood || before.night !== view.night || before.still !== view.still) {
       this.animator.rest(view.world.mood, view.night, before !== null && !view.still);

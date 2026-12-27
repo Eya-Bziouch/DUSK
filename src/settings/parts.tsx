@@ -31,6 +31,29 @@ export function Switch({ title, detail, checked, onChange }: { title: string; de
   );
 }
 
+/** Saves when left. An empty name goes back to the last one. */
+export function NameRow({ title, value, onSave }: { title: string; value: string; onSave: (name: string) => void }) {
+  const [text, setText] = useState(value);
+  const save = () => {
+    const name = text.trim() || value;
+    setText(name);
+    if (name !== value) onSave(name);
+  };
+  return (
+    <label className={row}>
+      <Label title={title} />
+      <input
+        maxLength={20}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => e.key === 'Enter' && save()}
+        className="h-9 w-44 rounded-lg border border-raised bg-bg px-2.5"
+      />
+    </label>
+  );
+}
+
 /** Saves when left, and goes back to the last valid number otherwise. */
 export function MinutesRow({ title, value, limits, onSave }: { title: string; value: number; limits: readonly [number, number]; onSave: (minutes: number) => void }) {
   const [text, setText] = useState(String(value));

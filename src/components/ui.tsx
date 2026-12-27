@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
 
 const VARIANTS = {
   primary: 'bg-primary text-on-primary hover:brightness-95',
@@ -7,7 +7,7 @@ const VARIANTS = {
   danger: 'bg-danger text-on-danger hover:brightness-95',
 };
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof VARIANTS };
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { ref?: Ref<HTMLButtonElement>; variant?: keyof typeof VARIANTS };
 
 export function Button({ variant = 'secondary', className = '', ...props }: ButtonProps) {
   return (

@@ -92,7 +92,7 @@ export function begin(brain: Brain, action: Action, world: World, now: number, r
 
 function entrance(from: Mood, to: Mood): Action | null {
   if (to === 'done') return 'celebrate';
-  return to === 'studying' && (from === 'idle' || from === 'done') ? 'start' : null;
+  return to === 'studying' && from !== 'paused' ? 'start' : null;
 }
 
 export function advance(before: Brain, world: World, now: number, random: Random = Math.random): { brain: Brain; cues: Cue[] } {

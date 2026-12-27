@@ -8,7 +8,7 @@ import { Button, Dialog, Dot, IconButton } from '../components/ui';
 import { Digits, TIMER_FONTS } from '../components/Digits';
 import { PAGES } from '../lib/pages';
 import { Backup } from '../settings/Backup';
-import { MinutesRow, Row, Section, Switch } from '../settings/parts';
+import { MinutesRow, NameRow, Row, Section, Switch } from '../settings/parts';
 import { useSound } from '../sound/store';
 import { messageOf, useApp } from '../state/app';
 
@@ -16,7 +16,7 @@ const THEME_LABELS: Record<Theme, string> = { dark: 'Dark', light: 'Light', syst
 
 const SHORTCUTS: [string, string][] = [
   ['Pause or resume the timer', 'Space'],
-  ['Stop and write the note', 'Ctrl+Enter'],
+  ['Stop, then write the note', 'Ctrl+Enter, twice'],
   ['Search everything', 'Ctrl+K'],
   ...PAGES.map((p): [string, string] => [`Open ${p.label}`, p.keys]),
 ];
@@ -92,6 +92,9 @@ export function Settings() {
             ))}
           </div>
         </fieldset>
+      </Section>
+      <Section title="Companion">
+        <NameRow title="Name of the penguin" value={settings.companionName} onSave={(companionName) => void changeSettings({ companionName })} />
       </Section>
       <Section title="Timer">
         <MinutesRow title="Focus" value={settings.focusMinutes} limits={LIMITS.focus} onSave={(focusMinutes) => void changeSettings({ focusMinutes })} />

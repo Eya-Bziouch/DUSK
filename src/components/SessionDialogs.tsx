@@ -17,7 +17,7 @@ export function SessionDialogs() {
         actions={
           <>
             <Button variant="quiet" onClick={() => void keepShortSession(false)}>Discard</Button>
-            <Button variant="primary" onClick={() => void keepShortSession(true)}>Keep and write note</Button>
+            <Button variant="primary" onClick={() => void keepShortSession(true)}>Keep it</Button>
           </>
         }
       >
@@ -32,7 +32,7 @@ export function SessionDialogs() {
         title="Pick up where you left off?"
         actions={
           <>
-            <Button onClick={() => void stop()}>Finish and write note</Button>
+            <Button onClick={() => void stop()}>Finish it</Button>
             <Button variant="primary" onClick={() => void acceptRecovery()}>Continue session</Button>
           </>
         }

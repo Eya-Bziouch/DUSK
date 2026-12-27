@@ -45,6 +45,8 @@ interface AppState {
   openNoteId: number | null;
   /** The finished session whose note is open. */
   noteFor: Session | null;
+  /** The session that just ended, while the penguin holds out its notebook. */
+  finished: Session | null;
   /** A very short session waiting for "Keep or discard?". */
   shortSession: Session | null;
   toast: Toast | null;
@@ -75,6 +77,7 @@ interface AppState {
   completeTask(task: Task): Promise<void>;
   deleteTask(task: Task): Promise<void>;
 
+  dismissFinished(): void;
   openNote(session: Session): void;
   closeNote(): Promise<void>;
   deleteSession(session: Session): Promise<void>;
@@ -121,6 +124,7 @@ export const useApp = create<AppState>((set, get) => {
     notesView: 'note',
     openNoteId: null,
     noteFor: null,
+    finished: null,
     shortSession: null,
     toast: null,
     searching: false,
@@ -185,7 +189,7 @@ export const useApp = create<AppState>((set, get) => {
       await guard(async () => {
         const session = await window.dusk.stopSession();
         const ms = session.segments.reduce((sum, s) => sum + (s.end ?? s.start) - s.start, 0);
-        set({ timer: await window.dusk.getTimer(), ...(ms < 60_000 ? { shortSession: session } : { noteFor: session }) });
+        set({ timer: await window.dusk.getTimer(), ...(ms < 60_000 ? { shortSession: session } : { finished: session, page: 'study' as const }) });
         await get().refresh();
       });
     },
@@ -199,13 +203,13 @@ export const useApp = create<AppState>((set, get) => {
       const session = get().shortSession;
       if (!session) return;
       set({ shortSession: null });
-      if (keep) set({ noteFor: session });
+      if (keep) set({ finished: session, page: 'study' });
       else await get().deleteSession(session);
     },
 
     chooseTask: (task) => {
       if (task && get().timer.active) return get().notify('Stop the current session first.', { error: true });
-      set({ nextTask: task, page: 'study' });
+      set({ nextTask: task, finished: null, page: 'study' });
     },
     saveTask: (id, input) =>
       guard(async () => {
@@ -235,7 +239,8 @@ export const useApp = create<AppState>((set, get) => {
       });
     },
 
-    openNote: (session) => set({ noteFor: session }),
+    dismissFinished: () => set({ finished: null }),
+    openNote: (session) => set({ noteFor: session, finished: null }),
     closeNote: async () => {
       set({ noteFor: null });
       await guard(get().refresh);

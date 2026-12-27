@@ -1,8 +1,10 @@
-import { Pause, Play, Plus, SquareCheckBig, Square, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Pause, PenLine, Play, Plus, SquareCheckBig, Square, X } from 'lucide-react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { elapsed, formatClock, formatDuration, formatRemaining, MINUTE, type Day } from '../../shared/time';
+import { candleOf, flowersOf, moodOf, studiedIn, waterAt } from '../scene/rules';
+import { Scene } from '../scene/Scene';
 import { LIMITS, phaseOf } from '../../shared/timer';
-import type { Task, TimerKind, TimerMode, Topic } from '../../shared/types';
+import type { Session, Task, TimerKind, TimerMode, Topic } from '../../shared/types';
 import { useSound } from '../sound/store';
 import { useApp } from '../state/app';
 import { DayStrip } from './DayStrip';
@@ -10,16 +12,47 @@ import { Digits } from './Digits';
 import { SubjectForm } from './SubjectForm';
 import { Button, Dialog, Dot, IconButton, inputClass } from './ui';
 
+/** Focus without scrolling, because the card is taller than some windows and must stay at its top. */
+function useQuietFocus<T extends HTMLElement>(wanted = true): RefObject<T | null> {
+  const ref = useRef<T>(null);
+  const [first] = useState(wanted);
+  useEffect(() => {
+    if (first) ref.current?.focus({ preventScroll: true });
+  }, [first]);
+  return ref;
+}
+
 export function StudyCard({ today, now }: { today: Day | undefined; now: number }) {
-  const active = useApp((s) => s.timer.active);
+  const timer = useApp((s) => s.timer);
+  const finished = useApp((s) => s.finished);
+  const { active } = timer;
   const nextTask = useApp((s) => s.nextTask);
   const hasSubjects = useApp((s) => s.subjects.some((x) => !x.archived));
   const running = active?.status === 'running';
+  const session = active ?? finished;
+  const mood = moodOf(timer, finished !== null, now);
+  const candle = candleOf(session, mood, now);
+
+  const step = active ? 'session' : finished ? 'finished' : 'start';
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // In braces: scrollTo returns a promise, which React would take for a cleanup function.
+    void card.current?.closest('.overflow-y-auto')?.scrollTo({ top: 0 });
+  }, [step]);
 
   return (
-    <section aria-label="Timer" className="flex min-h-[26rem] flex-col rounded-3xl bg-card px-8 py-5">
-      {active ? <ActiveSession now={now} /> : hasSubjects ? <StartForm key={nextTask?.id} task={nextTask} /> : <FirstSubject />}
-      <div className="mt-auto pt-3">
+    <section ref={card} aria-label="Timer" className="flex flex-col rounded-3xl bg-card px-8 py-5">
+      {active ? <ActiveSession now={now} /> : finished ? <Finished key={finished.id} session={finished} /> : hasSubjects ? <StartForm key={nextTask?.id} task={nextTask} /> : <FirstSubject />}
+      <Scene
+        mood={mood}
+        sessionId={session?.id ?? 0}
+        waterAt={waterAt(active)}
+        candle={candle.left}
+        flame={candle.flame}
+        flowers={flowersOf(today?.total ?? 0)}
+        hour={new Date(now).getHours()}
+      />
+      <div className="pt-4">
         <DayStrip day={today} now={now} running={running} />
       </div>
     </section>
@@ -31,6 +64,29 @@ function Clock({ time }: { time: string }) {
   return (
     <div role="timer" className="text-primary">
       <Digits time={time} font={font} className="text-[clamp(5rem,min(9vw,15vh),10rem)]" />
+    </div>
+  );
+}
+
+/** Always kind, however long it was. The note is one click, or Enter, away. */
+function Finished({ session }: { session: Session }) {
+  const { openNote, dismissFinished } = useApp.getState();
+  const write = useQuietFocus<HTMLButtonElement>();
+  return (
+    <div className="relative z-1 grid justify-items-center gap-3 text-center">
+      <div className="max-w-full">
+        <p className="flex items-center justify-center gap-2 text-muted">
+          <Dot color={session.subjectColor} />
+          {session.subjectName}
+        </p>
+        <h1 className="mt-1 font-display text-3xl break-words select-text">Well done!</h1>
+      </div>
+      <Clock time={formatClock(studiedIn(session))} />
+      <p className="max-w-full truncate text-muted">on {session.topicName}</p>
+      <div className="flex gap-3">
+        <Button className="h-12 px-6" onClick={dismissFinished}>Not now</Button>
+        <Button variant="primary" className="h-12 px-6" ref={write} onClick={() => openNote(session)} title="Enter"><PenLine size={18} /> Write the note</Button>
+      </div>
     </div>
   );
 }
@@ -55,11 +111,11 @@ function ActiveSession({ now }: { now: number }) {
   const stopButton = (
     <Button variant={name === 'breakOver' ? 'secondary' : 'primary'} className="h-12 px-6" onClick={() => void stop()} title="Ctrl+Enter">
       <Square size={16} fill="currentColor" />
-      Stop and write note
+      Stop
     </Button>
   );
   return (
-    <div className="my-auto grid justify-items-center gap-5 text-center">
+    <div className="relative z-1 grid justify-items-center gap-3 text-center">
       <div className="max-w-full">
         <p className="flex items-center justify-center gap-2 text-muted">
           <Dot color={active.subjectColor} />
@@ -165,6 +221,8 @@ function StartForm({ task }: { task: Task | null }) {
       });
     }
   };
+  const topicBox = useQuietFocus<HTMLInputElement>(!task);
+  const startButton = useQuietFocus<HTMLButtonElement>(task !== null);
   const planned = kind === 'stopwatch' ? 0 : Number(kind === 'pomodoro' ? focus : length) * MINUTE;
 
   const typed = topic.trim().toLowerCase();
@@ -173,7 +231,7 @@ function StartForm({ task }: { task: Task | null }) {
   return (
     <form
       id="start-form"
-      className="grid gap-3.5"
+      className="relative z-1 grid gap-3.5"
       onSubmit={(e) => {
         e.preventDefault();
         if (typed) void submit();
@@ -239,7 +297,7 @@ function StartForm({ task }: { task: Task | null }) {
         <div className="flex gap-3">
           <input
             id="topic"
-            autoFocus={!task}
+            ref={topicBox}
             autoComplete="off"
             maxLength={120}
             className={`${inputClass} h-12 text-base`}
@@ -247,7 +305,7 @@ function StartForm({ task }: { task: Task | null }) {
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
           />
-          <Button type="submit" variant="primary" className="h-12 px-7" autoFocus={task !== null} disabled={!typed}>
+          <Button ref={startButton} type="submit" variant="primary" className="h-12 px-7" disabled={!typed}>
             <Play size={17} fill="currentColor" /> Start
           </Button>
         </div>
@@ -259,7 +317,7 @@ function StartForm({ task }: { task: Task | null }) {
               type="button"
               onClick={() => {
                 setTopic(t.name);
-                document.getElementById('topic')?.focus();
+                topicBox.current?.focus();
               }}
               className="h-8 max-w-56 truncate rounded-lg border border-raised px-3 transition hover:bg-raised"
             >
@@ -287,7 +345,7 @@ function StartForm({ task }: { task: Task | null }) {
 
 function FirstSubject() {
   return (
-    <div className="mx-auto w-full max-w-lg pt-6">
+    <div className="relative z-1 mx-auto w-full max-w-lg pt-6 pb-4">
       <h1 className="font-display text-4xl">What are you studying this term?</h1>
       <p className="mt-2 mb-8 text-muted">Add your first subject. Then type a topic, press Start, and your notes will be filed under it.</p>
       <SubjectForm onDone={() => undefined} />

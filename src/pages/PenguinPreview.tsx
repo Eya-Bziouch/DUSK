@@ -11,7 +11,6 @@ const ACTION_LABELS: Record<Action, string> = {
   yawn: '50 minutes: yawn', heart: 'Heart', giggle: 'Giggle', flap: 'Flap',
 };
 const EXTRAS: Partial<Record<Mood, readonly Action[]>> = { studying: ['start', 'yawn'], done: ['celebrate'] };
-const NAMES = ['Plume', 'Nimbo', 'Brioche'];
 
 const chip = (on: boolean) =>
   `flex h-9 cursor-pointer items-center rounded-xl px-3 font-display text-sm font-semibold transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${on ? 'bg-selected text-on-selected' : 'bg-bg text-muted hover:text-text'}`;
@@ -34,34 +33,7 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
   );
 }
 
-function NameField() {
-  const { companionName } = useSound((s) => s.settings);
-  const { changeSettings } = useSound.getState();
-  const [text, setText] = useState(companionName);
-  const save = (name: string) => {
-    const next = name.trim() || companionName;
-    setText(next);
-    if (next !== companionName) void changeSettings({ companionName: next });
-  };
-  return (
-    <Group title="Name">
-      <input
-        aria-label="Name of the penguin"
-        maxLength={20}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={() => save(text)}
-        onKeyDown={(e) => e.key === 'Enter' && save(text)}
-        className="h-9 w-full rounded-xl border border-raised bg-bg px-3"
-      />
-      {NAMES.map((name) => (
-        <button key={name} type="button" className={chip(name === companionName)} onClick={() => save(name)}>{name}</button>
-      ))}
-    </Group>
-  );
-}
-
-/** Shows the penguin alone, to approve its look and movement before it joins the Study page. */
+/** Shows the penguin alone, to check its look and movement. Only in development. */
 export function PenguinPreview() {
   const name = useSound((s) => s.settings.companionName);
   const penguin = useRef<CompanionHandle>(null);
@@ -102,7 +74,6 @@ export function PenguinPreview() {
         </div>
       </section>
       <div className="grid min-h-0 content-start gap-6 overflow-y-auto rounded-3xl bg-card px-5 py-5">
-        <NameField />
         <Group title="What is happening">
           {(Object.keys(MOOD_LABELS) as Mood[]).map((id) => (
             <button key={id} type="button" aria-pressed={mood === id} className={chip(mood === id)} onClick={() => setMood(id)}>{MOOD_LABELS[id]}</button>

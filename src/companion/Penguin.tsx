@@ -168,9 +168,9 @@ export const Penguin = memo(function Penguin() {
               <path d="M294 300q-7-9 0-17t0-17M309 300q-7-9 0-17t0-17" fill="none" stroke={C.edge} strokeWidth={4} strokeLinecap="round" opacity={0.75} />
             </P>
             <path d="M324 321q17-2 16 12t-18 13" fill="none" stroke={C.mauve} strokeWidth={7} strokeLinecap="round" />
-            <path d="M277 312h50v28q0 17-17 17h-16q-17 0-17-17Z" fill={C.edge} stroke={C.mauve} strokeWidth={3} strokeLinejoin="round" />
+            <path d="M277 312h50v28q0 17-17 17h-16q-17 0-17-17Z" fill={C.cream} stroke={C.mauve} strokeWidth={3} strokeLinejoin="round" />
             <ellipse cx={302} cy={313} rx={24} ry={5.500} fill={C.cocoa} stroke={C.mauve} strokeWidth={2.5} />
-            <Star x={302} y={336} r={8} fill={C.cream} />
+            <path d="M302 347c-13-9-9-19-3-18 2 0 3 2 3 4 0-2 1-4 3-4 6-1 10 9-3 18Z" fill={C.rose} />
           </P>
         </P>
       </P>

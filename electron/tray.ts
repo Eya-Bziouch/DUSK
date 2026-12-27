@@ -38,7 +38,7 @@ export function trayMenu(actions: Actions, now: number): MenuItemConstructorOpti
     // These questions can only be answered in the window.
     if (!state.needsRecovery && !state.gap) {
       if (toggle) items.push({ label: toggle === 'Pause' && active.status !== 'running' ? 'Resume' : toggle, click: actions.toggle });
-      items.push({ label: 'Stop and write note', click: actions.stop });
+      items.push({ label: 'Stop', click: actions.stop });
     }
     items.push({ type: 'separator' });
   }

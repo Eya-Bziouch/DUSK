@@ -38,7 +38,9 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 - `src/sound/`: bottom sound bar, its three tabs, floating windows, and its own store (`store.ts`).
 - `src/companion/`: the penguin. `brain.ts` decides what it does and when (pure, tested), `Penguin.tsx` is the drawing in named parts,
   `poses.ts` the resting poses and movements, `animator.ts` plays them, `controller.ts` joins them and sleeps between events.
-  `pages/PenguinPreview.tsx` shows it alone (Ctrl+Shift+P). It becomes development-only once approved.
+  `pages/PenguinPreview.tsx` shows it alone (Ctrl+Shift+P, only with `npm run dev`).
+- `src/scene/`: the desk under the timer. `rules.ts` turns the session into mood, candle, flowers and sky (pure, tested), `NightDesk.tsx`
+  draws it, `Scene.tsx` connects it. It gets simple values, so it is not drawn again on every tick.
 - `public/ambient-worklet.js`: generates rain, brown noise, waves and wind live, without loops. `tests/ambient.test.ts` measures it.
 - `tests/`: Vitest.
 
@@ -70,6 +72,10 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 - The penguin only listens to the timer. It never looks angry or sad: half-closed eyelids read as angry, so they are only passed through quickly.
 - Movements leave out their first and last frame, so they always return to the resting pose. Animate only `transform` and `opacity`, outside React.
   All of it stops while the window is hidden. At most 40 particles.
+- Endless movements go through `companion/loop.ts`: one shared beat of 20 changes a second. CSS loops at full rate cost twice the power.
+- Stop leads to `finished` in `state/app.ts`: the penguin holds the notebook until the note is opened or "Not now" is chosen.
+- An effect must not return what `scrollTo` returns: it is a promise, and React would call it as a cleanup function.
+- To measure CPU use, start the packaged app with `--disable-features=CalculateNativeWinOcclusion`, or a covered window reads as almost 0.
 - Drawing colours are in `Penguin.tsx` and are never used for text.
 - Write everything from scratch. Never copy code, text or branding from UniTracker.
 
@@ -92,8 +98,8 @@ Set `DUSK_DATA_DIR` to use another folder, for example in tests.
 Decoration only: it never changes existing tables, saved data or how the timer, notes, sounds and statistics work.
 
 1. Fonts, timer digits, "Timer font" setting, right-to-left notes (done)
-2. Penguin preview page (done, to approve before it goes in the app)
-3. Night Desk scene connected to the timer
+2. Penguin preview page (done)
+3. Night Desk scene connected to the timer (done)
 4. Companion settings, reduced motion, Focus view, performance check
 5. Garden, stickers, empty states
 6. Three other scenes

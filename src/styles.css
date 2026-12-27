@@ -150,6 +150,32 @@
 .note-body ul[data-type='taskList'] input { width: 1em; height: 1em; margin-top: 0.35em; accent-color: var(--success); cursor: pointer; }
 .note-body li[data-checked='true'] > div > p { color: var(--muted); text-decoration: line-through; }
 
+/* The scene under the timer. Only transform and opacity move, each on its own layer. */
+.scene { position: relative; margin: 1rem -2rem 0; height: clamp(12rem, 36vh, 25rem); overflow-x: clip; }
+.scene-stage { position: absolute; inset: 0 0 0 50%; width: auto; height: 100%; aspect-ratio: 760 / 320; transform: translateX(-50%); }
+.scene-stage > *:not(:last-child) { pointer-events: none; }
+.scene[data-asleep] * { animation-play-state: paused !important; }
+.flower { transform: scale(0); opacity: 0; transition: transform 1.4s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.4s; }
+.flower-open { transform: scale(1); opacity: 1; }
+.candle-drop { transition: transform 1s ease-in-out; }
+.candle-glow {
+  position: absolute;
+  background: radial-gradient(closest-side, rgb(245 226 171 / 0.55), rgb(245 226 171 / 0));
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+.candle-glow.lit { opacity: 0.8; }
+.candle-glow.low { opacity: 0.35; }
+.candle-flame { position: absolute; left: 22%; top: -34%; width: 56%; height: 34%; transform-origin: 50% 90%; transition: transform 0.4s, opacity 0.3s; }
+.candle-flame.low { transform: scale(0.55); }
+.candle-flame.out { transform: scale(0.1); opacity: 0; }
+.candle-smoke { position: absolute; left: 25%; bottom: 100%; width: 50%; opacity: 0; animation: smoke 2.6s ease-out; }
+@keyframes smoke { 0% { opacity: 0; transform: translateY(20%) scale(0.6); } 25% { opacity: 0.75; } 100% { opacity: 0; transform: translateY(-55%) scale(1.15); } }
+.steam { position: absolute; bottom: 92%; width: 30%; opacity: 0; }
+.scene-rain { position: absolute; overflow: hidden; border-radius: 50% 50% 0 0 / 50% 50% 0 0; background: rgb(48 38 74 / 0.28); animation: appear 1.5s ease-out; }
+.rain-fall { position: absolute; inset: 0; width: 100%; height: 200%; }
+@keyframes appear { from { opacity: 0; } }
+
 .companion { transform-origin: 50% 95%; will-change: transform; }
 .companion svg { cursor: pointer; }
 .companion-bubble {
