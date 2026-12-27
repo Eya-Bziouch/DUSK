@@ -48,7 +48,7 @@ export function Analytics() {
   if (study.pieces.length === 0) {
     return (
       <div className="mx-auto max-w-lg pt-20 text-center">
-        <h1 className="font-serif text-3xl">Nothing to show yet</h1>
+        <h1 className="font-display text-3xl">Nothing to show yet</h1>
         <p className="mt-2 text-muted">Finish a study session and your time, streaks and goals will appear here.</p>
       </div>
     );
@@ -92,7 +92,7 @@ function Dashboard({ all, now }: { all: StudyPiece[]; now: number }) {
     <div className="relative -mr-4 h-full overflow-y-auto pr-4">
       <div className="grid grid-cols-1 gap-5">
         <header className="flex items-center justify-between gap-4">
-          <h1 className="font-serif text-3xl">Analytics</h1>
+          <h1 className="font-display text-3xl">Analytics</h1>
           <select aria-label="Subject" className={`${field} max-w-64`} value={subjectId ?? ''} onChange={(e) => setSubjectId(Number(e.target.value) || null)}>
             <option value="">All subjects</option>
             {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -114,7 +114,7 @@ function Dashboard({ all, now }: { all: StudyPiece[]; now: number }) {
             {RANGES.map(({ id, label }) => (
               <label
                 key={id}
-                className={`relative flex h-8 cursor-pointer items-center rounded-lg px-3 text-sm font-medium transition has-focus-visible:outline-2 has-focus-visible:outline-accent ${
+                className={`relative flex h-8 cursor-pointer items-center rounded-lg px-3 font-display text-sm font-semibold transition has-focus-visible:outline-2 has-focus-visible:outline-accent ${
                   id === range ? 'bg-selected text-on-selected' : 'text-muted hover:text-text'
                 }`}
               >

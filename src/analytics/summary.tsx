@@ -62,7 +62,7 @@ export function SubjectBars({ rows }: { rows: { subject: Subject; ms: number }[]
 export function Goals({ rows }: { rows: { subject: Subject; ms: number }[] }) {
   return (
     <section aria-label="Weekly goals" className="rounded-3xl bg-card px-6 py-5">
-      <h2 className="font-serif text-xl">Weekly goals</h2>
+      <h2 className="font-display text-xl">Weekly goals</h2>
       {rows.length === 0 && <p className="mt-2 text-muted">Give a subject a weekly goal in Settings to follow it here.</p>}
       <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-x-8 gap-y-4">
         {rows.map(({ subject, ms }) => {

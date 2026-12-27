@@ -14,7 +14,7 @@ export function Button({ variant = 'secondary', className = '', ...props }: Butt
     <button
       type="button"
       data-variant={variant}
-      className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-4 font-semibold whitespace-nowrap transition disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-4 font-display font-semibold whitespace-nowrap transition disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
       {...props}
     />
   );
@@ -62,7 +62,7 @@ export function Dialog({ title, children, actions, onCancel }: DialogProps) {
       }}
       className="m-auto w-full max-w-md rounded-2xl border border-raised bg-card p-6 text-text"
     >
-      <h2 className="font-serif text-2xl">{title}</h2>
+      <h2 className="font-display text-2xl">{title}</h2>
       <div className="mt-2 text-muted">{children}</div>
       <div className="mt-6 flex flex-wrap justify-end gap-2">{actions}</div>
     </dialog>

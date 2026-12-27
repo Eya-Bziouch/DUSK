@@ -129,8 +129,8 @@ describe('tray', () => {
     store.startSession(id, 'R&D', { mode: { kind: 'pomodoro', focusMinutes: 25, breakMinutes: 5 } });
     clock += MINUTE;
     const state = () => ({ active: store.activeSession(), needsRecovery: false, gap: null });
-    expect(trayText(state(), clock)).toBe('Focus 00:24:00, R&D');
-    expect(labels(state())).toEqual(['Open Dusk', 'Focus 00:24:00, R&&D', 'Pause', 'Stop and write note', 'Quit']);
+    expect(trayText(state(), clock)).toBe('Focus 24:00, R&D');
+    expect(labels(state())).toEqual(['Open Dusk', 'Focus 24:00, R&&D', 'Pause', 'Stop and write note', 'Quit']);
     store.pauseSession();
     expect(labels(state())).toContain('Resume');
     expect(trayText(state(), clock)).toContain('(paused)');

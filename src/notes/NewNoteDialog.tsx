@@ -26,13 +26,13 @@ export function NewNoteDialog({ onClose }: { onClose: () => void }) {
           void useApp.getState().createNote(subjectId, topic).then((ok) => ok && onClose());
         }}
       >
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className="grid gap-1.5 font-display text-sm font-semibold">
           Subject
           <select className={inputClass} value={subjectId} onChange={(e) => setSubjectId(Number(e.target.value))}>
             {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </label>
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className="grid gap-1.5 font-display text-sm font-semibold">
           Topic
           <input autoFocus list="topics" className={inputClass} maxLength={120} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Choose or type a topic" />
           <datalist id="topics">{topics.map((t) => <option key={t.id} value={t.name} />)}</datalist>

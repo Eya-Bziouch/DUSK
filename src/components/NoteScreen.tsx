@@ -46,7 +46,7 @@ function SessionNote({ session, initial }: { session: Session; initial: Note | n
             <Dot color={session.subjectColor} />
             <span className="truncate">{session.subjectName}</span>
           </p>
-          <h1 className="font-serif text-4xl break-words select-text">{session.topicName}</h1>
+          <h1 className="font-display text-4xl break-words select-text">{session.topicName}</h1>
           <p className="digits mt-1 text-sm text-muted">
             {longDate(session.startedAt)}, {formatDuration(elapsed(session.segments, session.endedAt ?? session.startedAt))}
           </p>

@@ -44,17 +44,17 @@ export function SubjectForm({ subject, onDone, onCancel }: Props) {
       className="grid gap-4"
     >
       <div className="grid grid-cols-[1fr_9.5rem] gap-3">
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className="grid gap-1.5 font-display text-sm font-semibold">
           Subject name
           <input autoFocus className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="Databases" maxLength={80} />
         </label>
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className="grid gap-1.5 font-display text-sm font-semibold">
           Weekly goal (hours)
           <input className={inputClass} value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="Optional" inputMode="decimal" />
         </label>
       </div>
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">Colour</legend>
+        <legend className="mb-2 font-display text-sm font-semibold">Colour</legend>
         <div className="flex flex-wrap items-center gap-2.5">
           {SUBJECT_COLORS.map((c, i) => (
             <label key={c} className="relative grid size-8 cursor-pointer place-items-center">

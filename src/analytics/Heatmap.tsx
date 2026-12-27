@@ -19,7 +19,7 @@ export function Heatmap({ totals, today }: { totals: DayTotals; today: string })
   return (
     <section aria-label="The last year" className="min-w-0 rounded-3xl bg-card px-6 py-5">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 className="font-serif text-xl">The last year</h2>
+        <h2 className="font-display text-xl">The last year</h2>
         <p className="digits text-sm text-muted">
           {hovered ? describe(hovered) : `${formatDuration(total)} on ${studied.length} ${studied.length === 1 ? 'day' : 'days'}`}
         </p>

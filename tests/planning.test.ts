@@ -207,8 +207,8 @@ describe('calendar', () => {
     expect(addMonths('2026-12', 1)).toBe('2027-01');
   });
   it('shows zero only when the time is up', () => {
-    expect(formatRemaining(1)).toBe('00:00:01');
-    expect(formatRemaining(0)).toBe('00:00:00');
+    expect(formatRemaining(1)).toBe('00:01');
+    expect(formatRemaining(0)).toBe('00:00');
   });
 });
 

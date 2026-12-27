@@ -61,7 +61,8 @@ describe('groupByDay', () => {
 });
 
 it('formats times', () => {
-  expect(formatClock(3_909_999)).toBe('01:05:09');
+  expect(formatClock(3_909_999)).toBe('1:05:09');
+  expect(formatClock(1_507_000)).toBe('25:07');
   expect(formatDuration(45_000)).toBe('45s');
   expect(formatDuration(65 * MINUTE)).toBe('1h 05m');
   expect(dayKey(at(3, 0))).toBe('2026-12-03');

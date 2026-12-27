@@ -35,7 +35,7 @@ function OpenNote({ initial }: { initial: Note }) {
             <Dot color={note.subjectColor} />
             <span className="truncate">{note.subjectName}</span>
           </p>
-          <h1 className="font-serif text-3xl break-words select-text">{note.topicName}</h1>
+          <h1 className="font-display text-3xl break-words select-text">{note.topicName}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">
             <span className="digits">
               {longDate(note.date)}{note.durationMs === null ? '' : `, ${formatDuration(note.durationMs)}`}

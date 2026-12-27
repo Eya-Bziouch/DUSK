@@ -88,7 +88,7 @@ export function Tasks() {
             className="flex min-h-0 flex-col rounded-3xl bg-card py-5"
           >
             <header className="flex items-center gap-2.5 pr-4 pl-6">
-              <h1 className="font-serif text-2xl">{STATUS_LABELS[status]}</h1>
+              <h1 className="font-display text-2xl">{STATUS_LABELS[status]}</h1>
               {column.length > 0 && <span className="digits text-muted">{column.length}</span>}
               {status !== 'done' && (
                 <IconButton label={`Add a task to ${STATUS_LABELS[status]}`} className="ml-auto" onClick={() => setDialog({ status })}><Plus size={19} /></IconButton>

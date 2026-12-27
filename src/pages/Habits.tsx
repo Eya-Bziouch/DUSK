@@ -48,7 +48,7 @@ export function Habits() {
   return (
     <div className="mx-auto h-full w-full max-w-4xl overflow-y-auto">
       <header className="flex items-center gap-1 pb-4">
-        <h1 className="mr-auto font-serif text-3xl">Habits</h1>
+        <h1 className="mr-auto font-display text-3xl">Habits</h1>
         {habits.length > 0 && (
           <>
             <span aria-live="polite" className="mr-2 text-muted">{title}</span>

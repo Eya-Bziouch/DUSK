@@ -17,7 +17,7 @@ const LABELS = { stopwatch: '', focus: 'Focus', break: 'Break', breakOver: 'Brea
 /** Windows cuts longer tooltips. */
 const MAX_TOOLTIP = 127;
 
-/** What the tray says about the session, for example "Focus 00:24:10, Indexes (paused)". */
+/** What the tray says about the session, for example "Focus 24:10, Indexes (paused)". */
 export function trayText({ active }: TimerState, now: number): string {
   if (!active) return 'No session';
   const { name, ms } = phaseOf(active, now);

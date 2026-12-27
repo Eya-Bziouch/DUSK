@@ -16,7 +16,7 @@ export function ChartCard({ title, table, legend, children }: Props) {
   return (
     <section aria-label={title} className="min-w-0 rounded-3xl bg-card px-6 py-5">
       <header className="flex items-center justify-between gap-3">
-        <h2 className="font-serif text-xl">{title}</h2>
+        <h2 className="font-display text-xl">{title}</h2>
         <IconButton label={asTable ? 'Show as a chart' : 'Show as a table'} onClick={() => setAsTable(!asTable)}>
           {asTable ? <ChartColumn size={17} /> : <Table2 size={17} />}
         </IconButton>

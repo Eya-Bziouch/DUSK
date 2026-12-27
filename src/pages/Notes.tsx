@@ -40,7 +40,7 @@ export function Notes() {
   if (notes.length === 0) {
     return (
       <div className="mx-auto max-w-lg pt-20 text-center">
-        <h1 className="font-serif text-4xl">No notes yet</h1>
+        <h1 className="font-display text-4xl">No notes yet</h1>
         <p className="mt-2 mb-7 text-muted">Stop a study session to write its note, or start one here without a session.</p>
         {canCreate ? (
           <Button variant="primary" onClick={() => setDialog('new')}><Plus size={17} /> New note</Button>

@@ -26,7 +26,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
       }
     >
       <p>Each subject gets its own folder, with one file per note and its images. Export to the same folder again to update it.</p>
-      <label className="mt-4 grid gap-1.5 text-sm font-medium text-text">
+      <label className="mt-4 grid gap-1.5 font-display text-sm font-semibold text-text">
         What to export
         <select className={inputClass} value={choice} onChange={(e) => setChoice(e.target.value)}>
           <option value="all">All notes ({notes.length})</option>

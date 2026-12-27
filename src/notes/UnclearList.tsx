@@ -37,7 +37,7 @@ export function UnclearList() {
     <div className="mx-auto flex h-full w-full max-w-3xl flex-col">
       <header className="flex items-end justify-between px-1 pb-4">
         <div>
-          <h1 className="font-serif text-3xl">Still unclear</h1>
+          <h1 className="font-display text-3xl">Still unclear</h1>
           <p className="mt-1 text-muted">
             {open.length === 0 ? 'Nothing left to clear up.' : open.length === 1 ? '1 open question' : `${open.length} open questions`}
           </p>

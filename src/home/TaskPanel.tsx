@@ -26,7 +26,7 @@ export function TaskPanel({ now }: { now: number }) {
 
   return (
     <section aria-label="Tasks" className="flex min-h-0 flex-col rounded-3xl bg-card pt-5 pb-4">
-      <h2 className="px-6 font-serif text-2xl">Tasks</h2>
+      <h2 className="px-6 font-display text-2xl">Tasks</h2>
       <form
         className="mt-3 flex gap-2 px-5"
         onSubmit={(e) => {

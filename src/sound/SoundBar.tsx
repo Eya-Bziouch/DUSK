@@ -37,7 +37,7 @@ export function SoundBar() {
           }`}
         >
           <header className="flex items-center justify-between py-3 pr-3 pl-5">
-            <h2 className="font-serif text-xl">{TITLES[tab]}</h2>
+            <h2 className="font-display text-xl">{TITLES[tab]}</h2>
             <IconButton label="Close panel" onClick={() => toggleTab(tab)}><ChevronDown size={18} /></IconButton>
           </header>
           <div className="min-h-0 overflow-y-auto px-5 pb-5">
@@ -87,7 +87,7 @@ function Part({ id, icon, detail, action }: { id: SoundTab; icon: ReactNode; det
       >
         <span className="shrink-0 text-muted">{icon}</span>
         <span className="min-w-0 text-sm leading-tight">
-          <span className={`block font-medium ${detail ? '' : 'text-muted'}`}>{TITLES[id]}</span>
+          <span className={`block font-display font-semibold ${detail ? '' : 'text-muted'}`}>{TITLES[id]}</span>
           {detail && <span className="block truncate text-muted" title={detail}>{detail}</span>}
         </span>
       </button>

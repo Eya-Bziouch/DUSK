@@ -186,7 +186,11 @@ export interface Preset {
 export const THEMES = ['dark', 'light', 'system'] as const;
 export type Theme = (typeof THEMES)[number];
 
+export const TIMER_FONT_CHOICES = ['titan', 'baloo', 'sniglet', 'chango', 'grandstander'] as const;
+export type TimerFont = (typeof TIMER_FONT_CHOICES)[number];
+
 export interface Settings {
+  timerFont: TimerFont;
   theme: Theme;
   /** Windows notifications when a timer ends while the app is not in front. */
   notifications: boolean;
@@ -204,6 +208,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  timerFont: 'titan',
   theme: 'dark',
   notifications: true,
   trayExplained: false,

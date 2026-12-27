@@ -20,7 +20,7 @@ export function DayPanel({ day, date, now }: { day: Day | undefined; date: strin
   return (
     <section aria-label="Selected day" className="flex min-h-0 flex-1 flex-col rounded-3xl bg-card py-5">
       <header className="flex items-baseline justify-between px-6">
-        <h2 className="font-serif text-2xl">{dayLabel(date, now, true)}</h2>
+        <h2 className="font-display text-2xl">{dayLabel(date, now, true)}</h2>
         {day && <span className="digits text-muted">{formatDuration(day.total)}</span>}
       </header>
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto px-3">

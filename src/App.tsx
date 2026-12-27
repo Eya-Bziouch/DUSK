@@ -5,6 +5,7 @@ import { formatClock, formatRemaining } from '../shared/time';
 import { phaseOf } from '../shared/timer';
 import type { TimerEnd } from '../shared/types';
 import { SearchDialog } from './components/SearchDialog';
+import { Digits } from './components/Digits';
 import { NoteScreen } from './components/NoteScreen';
 import { PlayerWindows } from './sound/PlayerWindows';
 import { SoundBar } from './sound/SoundBar';
@@ -58,8 +59,8 @@ function MiniClock() {
       className="flex h-9 min-w-0 items-center gap-3 rounded-lg px-3 transition hover:bg-card"
     >
       <span className="truncate text-muted">{label || active.topicName}</span>
-      <span className={`digits font-semibold ${active.status === 'running' ? 'text-primary' : 'text-muted'}`}>
-        {name === 'stopwatch' ? formatClock(ms) : formatRemaining(ms)}
+      <span className={`font-semibold ${active.status === 'running' ? 'text-primary' : 'text-muted'}`}>
+        <Digits time={name === 'stopwatch' ? formatClock(ms) : formatRemaining(ms)} />
       </span>
     </button>
   );
@@ -87,7 +88,7 @@ export function App() {
   return (
     <div className="flex h-full flex-col">
       <header className="flex items-center gap-8 px-7 pt-5 pb-4">
-        <span className="font-serif text-2xl">{APP_NAME}</span>
+        <span className="font-display text-2xl font-bold">{APP_NAME}</span>
         <nav className="flex gap-1">
           {PAGES.map(({ id, label, icon: Icon, keys }) => (
             <button
@@ -97,7 +98,7 @@ export function App() {
               title={keys}
               aria-current={page === id ? 'page' : undefined}
               onClick={() => setPage(id)}
-              className={`flex h-9 items-center gap-2 rounded-lg px-3.5 font-medium transition disabled:opacity-40 ${
+              className={`flex h-9 items-center gap-2 rounded-lg px-3.5 font-display font-semibold transition disabled:opacity-40 ${
                 page === id ? 'bg-selected text-on-selected' : 'text-muted hover:text-text'
               }`}
             >

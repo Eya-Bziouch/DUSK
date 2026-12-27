@@ -2,9 +2,10 @@ import { Archive, ArchiveRestore, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { APP_NAME } from '../../shared/app';
 import { LIMITS } from '../../shared/timer';
-import { THEMES, type Subject, type Theme } from '../../shared/types';
+import { TIMER_FONT_CHOICES, THEMES, type Subject, type Theme } from '../../shared/types';
 import { SubjectForm } from '../components/SubjectForm';
 import { Button, Dialog, Dot, IconButton } from '../components/ui';
+import { Digits, TIMER_FONTS } from '../components/Digits';
 import { PAGES } from '../lib/pages';
 import { Backup } from '../settings/Backup';
 import { MinutesRow, Row, Section, Switch } from '../settings/parts';
@@ -36,7 +37,7 @@ export function Settings() {
   return (
     <div className="mx-auto h-full w-full max-w-2xl overflow-y-auto">
       <div className="flex items-end justify-between pb-5">
-        <h1 className="font-serif text-3xl">Subjects</h1>
+        <h1 className="font-display text-3xl">Subjects</h1>
         <Button onClick={() => setEditing('new')}><Plus size={17} /> New subject</Button>
       </div>
       {subjects.length === 0 && <p className="text-muted">Add a subject to start tracking your study time.</p>}
@@ -68,6 +69,29 @@ export function Settings() {
             {THEMES.map((t) => <option key={t} value={t}>{THEME_LABELS[t]}</option>)}
           </select>
         </Row>
+        <fieldset className="rounded-2xl bg-card px-5 pt-4 pb-5">
+          <legend className="float-left mb-3 font-display font-semibold">Timer font</legend>
+          <div className="clear-both grid grid-cols-3 gap-2.5">
+            {TIMER_FONT_CHOICES.map((font) => (
+              <label
+                key={font}
+                className={`relative grid cursor-pointer justify-items-center gap-2 rounded-xl bg-bg px-2 pt-4 pb-2.5 transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${
+                  font === settings.timerFont ? 'ring-2 ring-accent' : ''
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="timer-font"
+                  className="absolute opacity-0"
+                  checked={font === settings.timerFont}
+                  onChange={() => void changeSettings({ timerFont: font })}
+                />
+                <Digits time="25:07" font={font} className="text-4xl text-primary" />
+                <span className="text-sm text-muted">{TIMER_FONTS[font].label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
       </Section>
       <Section title="Timer">
         <MinutesRow title="Focus" value={settings.focusMinutes} limits={LIMITS.focus} onSave={(focusMinutes) => void changeSettings({ focusMinutes })} />

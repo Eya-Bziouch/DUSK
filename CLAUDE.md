@@ -51,7 +51,10 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 - Any change to a note's text, tags, topic or subject name must call `reindex`, or search goes stale.
 - Note images live in the `images` table and are served at `dusk://image/<hash>`. Remote images are dropped on paste.
 - Deleting sets `deleted_at`, so undo works. Always ask first.
-- Gold (`primary`) is only for the running timer, the main button and today's date. `selected` is a fill, never text.
+- Fonts: `font-display` (Grandstander) for titles, buttons, labels and tabs, the default (Fredoka) for all other text.
+  Fredoka has no fixed-width digits, so a running time must use `components/Digits.tsx`.
+- Text direction is only set on screen (`unicode-bidi`, the `Direction` extension), never saved in a note.
+- Gold (`primary`) is only for the timer digits, the main button and today's date. `selected` is a fill, never text.
   In the light theme, don't put `success` text on `raised`.
 - The theme is `nativeTheme.themeSource`, set from the settings. The CSS only uses `prefers-color-scheme`.
 - Closing the window during a session hides it. Only `quit` in `electron/main.ts` leaves with a session open.
@@ -76,3 +79,14 @@ Set `DUSK_DATA_DIR` to use another folder, for example in tests.
 4. Pomodoro (one run is one session, breaks not counted), countdown, tasks, calendar (weeks start on Monday), scratchpad (done)
 5. Analytics and habits (done)
 6. Tray, notifications, shortcuts, search, backup and restore, light theme, installer, README (done)
+
+### Cozy update
+
+Decoration only: it never changes existing tables, saved data or how the timer, notes, sounds and statistics work.
+
+1. Fonts, timer digits, "Timer font" setting, right-to-left notes (done)
+2. Penguin preview page, to approve before it goes in the app
+3. Night Desk scene connected to the timer
+4. Companion settings, reduced motion, Focus view, performance check
+5. Garden, stickers, empty states
+6. Three other scenes

@@ -5,7 +5,7 @@ const row = 'flex items-center gap-4 rounded-2xl bg-card px-5 py-4';
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="mt-10">
-      <h2 className="mb-4 font-serif text-3xl">{title}</h2>
+      <h2 className="mb-4 font-display text-3xl">{title}</h2>
       <div className="grid gap-2">{children}</div>
     </section>
   );
@@ -13,7 +13,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
 
 const Label = ({ title, detail }: { title: string; detail?: string }) => (
   <span className="min-w-0 flex-1">
-    <span className="block font-medium">{title}</span>
+    <span className="block font-display font-semibold">{title}</span>
     {detail && <span className="text-sm text-muted">{detail}</span>}
   </span>
 );

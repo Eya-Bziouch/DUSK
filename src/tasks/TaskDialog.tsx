@@ -51,28 +51,28 @@ export function TaskDialog({ task, status = 'todo', onClose }: { task?: Task; st
           void saveTask(task?.id ?? null, input).then((ok) => ok && onClose());
         }}
       >
-        <label className="col-span-2 grid gap-1.5 text-sm font-medium">
+        <label className="col-span-2 grid gap-1.5 font-display text-sm font-semibold">
           Task
           <input autoFocus={!task} className={inputClass} maxLength={120} value={input.title} onChange={(e) => change({ title: e.target.value })} placeholder="For example: Exercise sheet 4" />
         </label>
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className="grid gap-1.5 font-display text-sm font-semibold">
           Subject
           <select className={inputClass} value={input.subjectId ?? ''} onChange={(e) => change({ subjectId: Number(e.target.value) || null })}>
             <option value="">No subject</option>
             {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </label>
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className="grid gap-1.5 font-display text-sm font-semibold">
           Due date
           <input type="date" className={inputClass} value={input.due ?? ''} onChange={(e) => change({ due: e.target.value || null })} />
         </label>
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className="grid gap-1.5 font-display text-sm font-semibold">
           Priority
           <select className={inputClass} value={input.priority} onChange={(e) => change({ priority: e.target.value as Priority })}>
             {(['high', 'normal', 'low'] as const).map((p) => <option key={p} value={p}>{PRIORITY_LABELS[p]}</option>)}
           </select>
         </label>
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className="grid gap-1.5 font-display text-sm font-semibold">
           Column
           <select className={inputClass} value={input.status} onChange={(e) => change({ status: e.target.value as TaskStatus })}>
             {(['todo', 'doing', 'done'] as const).map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}

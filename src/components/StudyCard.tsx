@@ -6,6 +6,7 @@ import type { Task, TimerKind, TimerMode, Topic } from '../../shared/types';
 import { useSound } from '../sound/store';
 import { useApp } from '../state/app';
 import { DayStrip } from './DayStrip';
+import { Digits } from './Digits';
 import { SubjectForm } from './SubjectForm';
 import { Button, Dialog, Dot, IconButton, inputClass } from './ui';
 
@@ -25,10 +26,11 @@ export function StudyCard({ today, now }: { today: Day | undefined; now: number 
   );
 }
 
-function Clock({ time, tone }: { time: string; tone: string }) {
+function Clock({ time }: { time: string }) {
+  const font = useSound((s) => s.settings.timerFont);
   return (
-    <div role="timer" className={`digits font-serif text-[clamp(4rem,min(7.5vw,12vh),7.5rem)] leading-none font-light tracking-tight ${tone}`}>
-      {time}
+    <div role="timer" className="text-primary">
+      <Digits time={time} font={font} className="text-[clamp(5rem,min(9vw,15vh),10rem)]" />
     </div>
   );
 }
@@ -64,14 +66,11 @@ function ActiveSession({ now }: { now: number }) {
           {active.subjectName}
           {!running && !resting && name !== 'timeUp' && <span>(paused)</span>}
         </p>
-        <h1 className="mt-1 font-serif text-3xl break-words select-text">{active.topicName}</h1>
+        <h1 className="mt-1 font-display text-3xl break-words select-text">{active.topicName}</h1>
       </div>
       <div className="grid justify-items-center gap-2">
         {heading && <p className={resting ? 'text-success' : 'text-muted'}>{heading}</p>}
-        <Clock
-          time={name === 'stopwatch' ? formatClock(ms) : formatRemaining(ms)}
-          tone={running ? 'text-primary' : resting ? 'text-success' : 'text-muted'}
-        />
+        <Clock time={name === 'stopwatch' ? formatClock(ms) : formatRemaining(ms)} />
         {name !== 'stopwatch' && (
           <p className="digits text-sm text-muted">
             {studied} studied{rounds > 0 && `, ${rounds} focus ${rounds === 1 ? 'period' : 'periods'} done`}
@@ -186,7 +185,7 @@ function StartForm({ task }: { task: Task | null }) {
           {KINDS.map(({ id, label }) => (
             <label
               key={id}
-              className={`relative flex h-8 cursor-pointer items-center rounded-lg px-3 text-sm font-medium transition has-focus-visible:outline-2 has-focus-visible:outline-accent ${
+              className={`relative flex h-8 cursor-pointer items-center rounded-lg px-3 font-display text-sm font-semibold transition has-focus-visible:outline-2 has-focus-visible:outline-accent ${
                 id === kind ? 'bg-selected text-on-selected' : 'text-muted hover:text-text'
               }`}
             >
@@ -204,7 +203,7 @@ function StartForm({ task }: { task: Task | null }) {
         {kind === 'countdown' && <Minutes label="Length" value={length} limits={LIMITS.countdown} onChange={setLength} />}
       </div>
       <div className="justify-self-center">
-        <Clock time={formatClock(planned)} tone="text-muted" />
+        <Clock time={formatClock(planned)} />
       </div>
       <fieldset>
         <legend className="sr-only">Subject</legend>
@@ -212,7 +211,7 @@ function StartForm({ task }: { task: Task | null }) {
           {subjects.map((s) => (
             <label
               key={s.id}
-              className={`relative flex h-10 max-w-full cursor-pointer items-center gap-2 rounded-xl px-3.5 font-medium transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${
+              className={`relative flex h-10 max-w-full cursor-pointer items-center gap-2 rounded-xl px-3.5 font-display font-semibold transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${
                 s.id === subjectId ? 'bg-selected text-on-selected' : 'bg-bg text-muted hover:text-text'
               }`}
             >
@@ -228,7 +227,7 @@ function StartForm({ task }: { task: Task | null }) {
       </fieldset>
       <div>
         <div className="mb-2 flex items-center justify-between gap-4 text-sm">
-          <label htmlFor="topic" className="shrink-0 font-medium">What are you studying?</label>
+          <label htmlFor="topic" className="shrink-0 font-display font-semibold">What are you studying?</label>
           {linked && (
             <span className="-my-2 flex min-w-0 items-center gap-1.5 text-muted">
               <SquareCheckBig size={15} className="shrink-0" />
@@ -289,7 +288,7 @@ function StartForm({ task }: { task: Task | null }) {
 function FirstSubject() {
   return (
     <div className="mx-auto w-full max-w-lg pt-6">
-      <h1 className="font-serif text-4xl">What are you studying this term?</h1>
+      <h1 className="font-display text-4xl">What are you studying this term?</h1>
       <p className="mt-2 mb-8 text-muted">Add your first subject. Then type a topic, press Start, and your notes will be filed under it.</p>
       <SubjectForm onDone={() => undefined} />
     </div>

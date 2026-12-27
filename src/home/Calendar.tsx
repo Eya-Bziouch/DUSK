@@ -35,7 +35,7 @@ export function Calendar({ days, now }: { days: Map<string, Day>; now: number })
   return (
     <section aria-label="Calendar" className="rounded-3xl bg-card px-5 pt-4 pb-3">
       <header className="flex items-center gap-1 pl-1">
-        <h2 aria-live="polite" className="mr-auto font-serif text-2xl">
+        <h2 aria-live="polite" className="mr-auto font-display text-2xl">
           {new Date(dayStart(`${month}-01`)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
         </h2>
         {selected !== today && <Button variant="quiet" className="h-9 px-3 text-sm" onClick={() => void selectDay(null)}>Today</Button>}

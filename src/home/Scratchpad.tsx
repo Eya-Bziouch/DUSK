@@ -47,7 +47,7 @@ function Pad({ content }: { content: string | null }) {
   return (
     <>
       <header className="flex items-baseline justify-between px-6">
-        <h2 className="font-serif text-2xl">Scratchpad</h2>
+        <h2 className="font-display text-2xl">Scratchpad</h2>
         <SaveLabel status={status} />
       </header>
       <div
