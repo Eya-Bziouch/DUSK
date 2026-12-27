@@ -87,6 +87,7 @@
 
 .note-body .tiptap { outline: none; min-height: 100%; font-size: 16px; line-height: 1.65; }
 .note-body .tiptap > * + * { margin-top: 0.6em; }
+.scratchpad .tiptap { font-size: 15px; line-height: 1.55; }
 .note-body h1, .note-body h2, .note-body h3 { font-family: var(--font-serif); font-weight: 500; line-height: 1.25; }
 .note-body h1 { font-size: 1.7em; }
 .note-body h2 { font-size: 1.4em; }

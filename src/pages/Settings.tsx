@@ -44,6 +44,18 @@ export function Settings() {
         ))}
       </ul>
       <h2 className="mt-10 mb-4 font-serif text-3xl">Sound</h2>
+      <label className="mb-2 flex cursor-pointer items-center gap-4 rounded-2xl bg-card px-5 py-4">
+        <span className="flex-1">
+          <span className="block font-medium">Play a sound when a timer ends</span>
+          <span className="text-sm text-muted">For a focus, a break and a countdown.</span>
+        </span>
+        <input
+          type="checkbox"
+          className="size-5 accent-(--accent)"
+          checked={settings.chime}
+          onChange={(e) => void changeSettings({ chime: e.target.checked })}
+        />
+      </label>
       <label className="flex cursor-pointer items-center gap-4 rounded-2xl bg-card px-5 py-4">
         <span className="flex-1">
           <span className="block font-medium">Pause Spotify when a video starts</span>

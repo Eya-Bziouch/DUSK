@@ -38,6 +38,32 @@ export function startOfDay(time: number): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
 
+/** Local midnight at the start of a YYYY-MM-DD day. */
+export function dayStart(key: string): number {
+  const [y, m, d] = key.split('-').map(Number) as [number, number, number];
+  return new Date(y, m - 1, d).getTime();
+}
+
+export function addDays(key: string, days: number): string {
+  const [y, m, d] = key.split('-').map(Number) as [number, number, number];
+  return dayKey(new Date(y, m - 1, d + days).getTime());
+}
+
+/** `month` is YYYY-MM. */
+export function addMonths(month: string, count: number): string {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  return dayKey(new Date(y, m - 1 + count, 1).getTime()).slice(0, 7);
+}
+
+/** The full weeks, Monday to Sunday, that contain a YYYY-MM month. */
+export function monthDays(month: string): string[] {
+  const first = `${month}-01`;
+  const weekday = (new Date(dayStart(first)).getDay() + 6) % 7;
+  const days: string[] = [];
+  for (let day = addDays(first, -weekday); days.length % 7 !== 0 || day.slice(0, 7) <= month; day = addDays(day, 1)) days.push(day);
+  return days;
+}
+
 /** Cuts segments at every local midnight and groups the pieces by day. */
 export function splitByDay(segments: readonly Segment[], now: number): Map<string, Gap[]> {
   const days = new Map<string, Gap[]>();
@@ -98,6 +124,9 @@ export function formatClock(ms: number): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${pad(Math.floor(total / 3600))}:${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}`;
 }
+
+/** Counting down, 0:00 must only show once the time is really up. */
+export const formatRemaining = (ms: number) => formatClock(Math.ceil(ms / 1000) * 1000);
 
 /** 1h 05m for lists and totals. */
 export function formatDuration(ms: number): string {

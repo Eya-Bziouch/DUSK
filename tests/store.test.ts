@@ -87,9 +87,9 @@ describe('sessions', () => {
     const { id } = store.stopSession();
     store.saveNote({ sessionId: id, content: '{"type":"doc"}' });
     store.deleteSession(id);
-    expect(store.listSessions(10).sessions).toHaveLength(0);
+    expect(store.listSessions()).toHaveLength(0);
     store.restoreSession(id);
-    expect(store.listSessions(10).sessions[0]?.noteId).not.toBeNull();
+    expect(store.listSessions()[0]?.noteId).not.toBeNull();
   });
   it('does not bring back a note deleted earlier', () => {
     store.startSession(subjectId, 'Indexes');
@@ -100,14 +100,15 @@ describe('sessions', () => {
     store.restoreSession(id);
     expect(store.getNoteForSession(id)).toBeNull();
   });
-  it('says when there are older sessions', () => {
-    for (let i = 0; i < 3; i++) {
-      store.startSession(subjectId, 'Indexes');
-      now += MINUTE;
-      store.stopSession();
-    }
-    expect(store.listSessions(2)).toMatchObject({ hasMore: true, sessions: [{}, {}] });
-    expect(store.listSessions(3).hasMore).toBe(false);
+  it('lists the sessions of a period, including one that crosses into it', () => {
+    now = new Date(2026, 11, 27, 23, 30).getTime();
+    store.startSession(subjectId, 'Late');
+    now += HOUR;
+    store.stopSession();
+    const midnight = new Date(2026, 11, 28).getTime();
+    expect(store.listSessions(midnight, midnight + HOUR)).toHaveLength(1);
+    expect(store.listSessions(0, midnight)).toHaveLength(1);
+    expect(store.listSessions(midnight + HOUR)).toHaveLength(0);
   });
 });
 

@@ -71,7 +71,7 @@ export function SpotifyTab() {
           <div className="flex gap-2">
             <input
               aria-label="Spotify link"
-              className={`${inputClass} h-10`}
+              className={`${inputClass} h-10!`}
               placeholder="Paste a Spotify link"
               value={link}
               onChange={(e) => {
@@ -85,7 +85,7 @@ export function SpotifyTab() {
             <div className="grid gap-1.5">
               <label htmlFor="playlist-name" className="text-sm text-muted">Its name could not be found. Type one:</label>
               <div className="flex gap-2">
-                <input id="playlist-name" autoFocus className={`${inputClass} h-10`} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+                <input id="playlist-name" autoFocus className={`${inputClass} h-10!`} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
                 <Button type="submit" disabled={!name.trim() || busy}>Add</Button>
               </div>
             </div>

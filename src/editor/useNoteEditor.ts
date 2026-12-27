@@ -1,13 +1,10 @@
 import { useEditor, type Editor } from '@tiptap/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { NOTE_TEMPLATE } from '../../shared/note';
 import type { Note, NoteInput } from '../../shared/types';
 import { messageOf, useApp } from '../state/app';
 import { extensions } from './extensions';
-
-const AUTOSAVE_MS = 400;
-
-export type SaveStatus = 'untouched' | 'saving' | 'saved' | 'failed';
+import { useAutosave } from './useAutosave';
 
 export async function insertImages(editor: Editor, files: readonly File[], at?: number): Promise<void> {
   for (const file of files) {
@@ -26,33 +23,19 @@ const imagesIn = (data: DataTransfer | null) => [...(data?.files ?? [])].filter(
 
 /** A note editor that saves as you type. Nothing is written until the first change. */
 export function useNoteEditor(target: { sessionId: number } | { noteId: number }, initial: Note | null) {
-  const notify = useApp((s) => s.notify);
   const [noteId, setNoteId] = useState(initial?.id ?? null);
-  const [status, setStatus] = useState<SaveStatus>(initial ? 'saved' : 'untouched');
-  const pending = useRef<NoteInput | null>(null);
-  const timeout = useRef<ReturnType<typeof setTimeout>>(undefined);
   const editorRef = useRef<Editor | null>(null);
-
-  const flush = useCallback(async (): Promise<boolean> => {
-    clearTimeout(timeout.current);
-    const input = pending.current;
-    if (!input) return true;
+  const save = useCallback(async (input: NoteInput) => {
     try {
-      const saved = await window.dusk.saveNote(input);
-      setNoteId(saved.id);
-      // Something newer may have been typed while this was saving.
-      if (pending.current === input) {
-        pending.current = null;
-        setStatus('saved');
-      }
+      setNoteId((await window.dusk.saveNote(input)).id);
       void useApp.getState().refreshNotes();
       return true;
     } catch (e) {
-      setStatus('failed');
-      notify(`Your note could not be saved: ${messageOf(e)}`, { error: true });
+      useApp.getState().notify(`Your note could not be saved: ${messageOf(e)}`, { error: true });
       return false;
     }
-  }, [notify]);
+  }, []);
+  const { status, change, flush } = useAutosave(initial ? 'saved' : 'untouched', save, window.dusk.saveNoteNow);
 
   const editor = useEditor({
     extensions,
@@ -86,24 +69,8 @@ export function useNoteEditor(target: { sessionId: number } | { noteId: number }
       // An empty note is ready to type under its first heading. A written one opens at the top, for reading.
       if (!initial?.preview) editor.commands.focus((editor.state.doc.firstChild?.nodeSize ?? 0) + 1);
     },
-    onUpdate: ({ editor }) => {
-      pending.current = { ...target, content: JSON.stringify(editor.getJSON()) };
-      setStatus('saving');
-      clearTimeout(timeout.current);
-      timeout.current = setTimeout(() => void flush(), AUTOSAVE_MS);
-    },
+    onUpdate: ({ editor }) => change({ ...target, content: JSON.stringify(editor.getJSON()) }),
   });
-
-  useEffect(() => {
-    const saveNow = () => {
-      if (pending.current) window.dusk.saveNoteNow(pending.current);
-    };
-    window.addEventListener('beforeunload', saveNow);
-    return () => {
-      window.removeEventListener('beforeunload', saveNow);
-      void flush();
-    };
-  }, [flush]);
 
   return { editor, status, noteId, flush };
 }

@@ -1,12 +1,15 @@
 import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { IMAGE_URL, NOTE_TEMPLATE, plainText, previewOf, setResolved, unclearEntries, type DocNode } from '../../shared/note';
-import { cutGap } from '../../shared/time';
+import { cutGap, dayKey, dayStart, elapsed } from '../../shared/time';
+import { checkMinutes, LIMITS } from '../../shared/timer';
 import type { VideoLink } from '../../shared/links';
 import {
   AMBIENT_SOUNDS,
   DEFAULT_SETTINGS,
+  PRIORITIES,
   SEARCH_MARK,
+  TASK_STATUSES,
   type Gap,
   type Mix,
   type Note,
@@ -17,10 +20,13 @@ import {
   type SearchHit,
   type Segment,
   type Session,
-  type SessionPage,
   type Settings,
+  type StartOptions,
   type Subject,
   type SubjectInput,
+  type Task,
+  type TaskInput,
+  type TaskStatus,
   type Topic,
   type UnclearItem,
   type Video,
@@ -32,6 +38,7 @@ type Row = Record<string, unknown>;
 
 const SESSION_COLUMNS = `
   s.id, s.subject_id, s.topic_id, s.status, s.started_at, s.ended_at, s.last_seen_at,
+  s.kind, s.target_ms, s.break_ms, s.base_ms, s.break_started_at, s.rounds,
   sub.name AS subject_name, sub.color AS subject_color, t.name AS topic_name, n.id AS note_id
   FROM sessions s
   JOIN subjects sub ON sub.id = s.subject_id
@@ -50,6 +57,11 @@ const NOTE_TABLES = `
   JOIN topics t ON t.id = n.topic_id
   LEFT JOIN sessions s ON s.id = n.session_id
   WHERE n.deleted_at IS NULL`;
+
+const TASKS = `
+  SELECT t.*, (SELECT COALESCE(SUM(g.end_at - g.start_at), 0) FROM segments g JOIN sessions s ON s.id = g.session_id
+               WHERE s.task_id = t.id AND s.deleted_at IS NULL AND g.end_at IS NOT NULL) AS studied
+  FROM tasks t WHERE t.deleted_at IS NULL`;
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 const RECENT_VIDEOS = 15;
@@ -115,17 +127,26 @@ export class Store {
     return row ? this.toSession(row) : null;
   }
 
-  startSession(subjectId: number, topicName: string): Session {
+  startSession(subjectId: number, topicName: string, { mode = { kind: 'stopwatch' }, taskId = null }: StartOptions = {}): Session {
     if (this.activeSession()) throw new Error('A session is already running.');
     if (this.subject(subjectId).archived) throw new Error('This subject is archived.');
+    let target: number | null = null;
+    let rest = 0;
+    if (mode.kind === 'pomodoro') {
+      target = checkMinutes(mode.focusMinutes, LIMITS.focus);
+      rest = checkMinutes(mode.breakMinutes, LIMITS.break);
+    } else if (mode.kind === 'countdown') target = checkMinutes(mode.minutes, LIMITS.countdown);
+    const task = taskId === null ? null : this.task(taskId);
     const now = this.now();
     return transaction(this.db, () => {
+      if (task?.status === 'todo') this.place(task.id, 'doing');
       const topicId = this.useTopic(subjectId, topicName);
       const { lastInsertRowid } = this.db
         .prepare(
-          `INSERT INTO sessions (subject_id, topic_id, status, started_at, last_seen_at) VALUES (?, ?, 'running', ?, ?)`,
+          `INSERT INTO sessions (subject_id, topic_id, kind, target_ms, break_ms, task_id, status, started_at, last_seen_at)
+           VALUES (?, ?, ?, ?, ?, ?, 'running', ?, ?)`,
         )
-        .run(subjectId, topicId, now, now);
+        .run(subjectId, topicId, mode.kind, target, rest, taskId, now, now);
       this.db.prepare('INSERT INTO segments (session_id, start_at) VALUES (?, ?)').run(lastInsertRowid, now);
       return this.session(Number(lastInsertRowid));
     });
@@ -148,8 +169,31 @@ export class Store {
     transaction(this.db, () => {
       this.db.prepare('INSERT INTO segments (session_id, start_at) VALUES (?, ?)').run(session.id, now);
       this.db.prepare(`UPDATE sessions SET status = 'running', last_seen_at = ? WHERE id = ?`).run(now, session.id);
+      if (session.plan?.breakStartedAt != null) {
+        this.db
+          .prepare('UPDATE sessions SET break_started_at = NULL, base_ms = ? WHERE id = ?')
+          .run(elapsed(session.segments, now), session.id);
+      }
     });
     return this.session(session.id);
+  }
+
+  /** Ends a focus. The session is paused during the break, so the break is not counted. */
+  startBreak(at: number): Session {
+    const session = this.requireActive();
+    transaction(this.db, () => {
+      this.closeSegment(session.id, at);
+      this.db
+        .prepare(`UPDATE sessions SET status = 'paused', last_seen_at = ?, break_started_at = ?, rounds = rounds + 1 WHERE id = ?`)
+        .run(at, at, session.id);
+    });
+    return this.session(session.id);
+  }
+
+  extendCountdown(ms: number): void {
+    const session = this.requireActive();
+    if (session.kind !== 'countdown') throw new Error('Only a countdown can be given more time.');
+    this.db.prepare('UPDATE sessions SET target_ms = target_ms + ? WHERE id = ?').run(ms, session.id);
   }
 
   stopSession(): Session {
@@ -190,14 +234,15 @@ export class Store {
 
   // History
 
-  listSessions(limit: number): SessionPage {
-    const rows = this.db
+  /** Finished sessions with study time between two moments, newest first. */
+  listSessions(from = 0, to = Number.MAX_SAFE_INTEGER): Session[] {
+    return this.db
       .prepare(
         `SELECT ${SESSION_COLUMNS} WHERE s.status = 'finished' AND s.deleted_at IS NULL
-         ORDER BY s.started_at DESC, s.id DESC LIMIT ?`,
+         AND s.started_at < ? AND s.ended_at >= ? ORDER BY s.started_at DESC, s.id DESC`,
       )
-      .all(limit + 1);
-    return { sessions: rows.slice(0, limit).map((r) => this.toSession(r)), hasMore: rows.length > limit };
+      .all(to, from)
+      .map((r) => this.toSession(r));
   }
 
   /** Hides the session and its note together, so undo can bring both back. */
@@ -337,6 +382,67 @@ export class Store {
     return row ? { mime: String(row.mime), data: row.data as Uint8Array } : null;
   }
 
+  // Tasks and scratchpad
+
+  /** In board order. */
+  listTasks(): Task[] {
+    return this.db.prepare(`${TASKS} ORDER BY t.position, t.id`).all().map(toTask);
+  }
+
+  createTask(input: TaskInput): Task {
+    const v = this.checkTask(input);
+    return transaction(this.db, () => {
+      const { lastInsertRowid } = this.db
+        .prepare('INSERT INTO tasks (title, subject_id, status, due, priority, position, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)')
+        .run(v.title, v.subjectId, v.status, v.due, v.priority, this.now());
+      this.place(Number(lastInsertRowid), v.status);
+      return this.task(Number(lastInsertRowid));
+    });
+  }
+
+  updateTask(id: number, input: TaskInput): Task {
+    const v = this.checkTask(input);
+    const before = this.task(id);
+    return transaction(this.db, () => {
+      this.db
+        .prepare('UPDATE tasks SET title = ?, subject_id = ?, due = ?, priority = ? WHERE id = ?')
+        .run(v.title, v.subjectId, v.due, v.priority, id);
+      if (v.status !== before.status) this.place(id, v.status);
+      return this.task(id);
+    });
+  }
+
+  /** Moves a task to a column. Without an index, done tasks go to the top and others to the bottom. */
+  moveTask(id: number, status: TaskStatus, index?: number): void {
+    if (!TASK_STATUSES.includes(status)) throw new Error('Unknown column.');
+    this.task(id);
+    transaction(this.db, () => this.place(id, status, index));
+  }
+
+  deleteTask(id: number): void {
+    this.db.prepare('UPDATE tasks SET deleted_at = ? WHERE id = ?').run(this.now(), id);
+  }
+
+  restoreTask(id: number): void {
+    this.db.prepare('UPDATE tasks SET deleted_at = NULL WHERE id = ?').run(id);
+  }
+
+  /** The scratchpad document as JSON, or null when it was never used. */
+  getScratchpad(): string | null {
+    const row = this.db.prepare('SELECT content FROM scratchpad').get();
+    return row ? String(row.content) : null;
+  }
+
+  saveScratchpad(content: string): void {
+    JSON.parse(content);
+    this.db
+      .prepare(
+        `INSERT INTO scratchpad (id, content, updated_at) VALUES (1, ?, ?)
+         ON CONFLICT (id) DO UPDATE SET content = excluded.content, updated_at = excluded.updated_at`,
+      )
+      .run(content, this.now());
+  }
+
   // Settings and sound
 
   getSettings(): Settings {
@@ -446,6 +552,36 @@ export class Store {
 
   // Helpers
 
+  private task(id: number): Task {
+    const row = this.db.prepare(`${TASKS} AND t.id = ?`).get(id);
+    if (!row) throw new Error('This task no longer exists.');
+    return toTask(row);
+  }
+
+  private place(id: number, status: TaskStatus, index = status === 'done' ? 0 : Infinity): void {
+    const ids = this.db
+      .prepare('SELECT id FROM tasks WHERE status = ? AND id <> ? AND deleted_at IS NULL ORDER BY position, id')
+      .all(status, id)
+      .map((r) => Number(r.id));
+    ids.splice(Math.max(0, Math.min(index, ids.length)), 0, id);
+    this.db
+      .prepare(`UPDATE tasks SET status = ?, completed_at = CASE WHEN ? = 'done' THEN COALESCE(completed_at, ?) END WHERE id = ?`)
+      .run(status, status, this.now(), id);
+    const move = this.db.prepare('UPDATE tasks SET position = ? WHERE id = ?');
+    ids.forEach((taskId, position) => move.run(position, taskId));
+  }
+
+  private checkTask(input: TaskInput): TaskInput {
+    const title = input.title.trim();
+    if (!title) throw new Error('Give the task a name.');
+    if (!TASK_STATUSES.includes(input.status) || !PRIORITIES.includes(input.priority)) throw new Error('This task is not valid.');
+    if (input.due !== null && !(/^\d{4}-\d{2}-\d{2}$/.test(input.due) && dayKey(dayStart(input.due)) === input.due)) {
+      throw new Error('This due date is not valid.');
+    }
+    if (input.subjectId !== null) this.subject(input.subjectId);
+    return { ...input, title };
+  }
+
   private useTopic(subjectId: number, topicName: string): number {
     const name = topicName.trim();
     if (!name) throw new Error('Type a topic first.');
@@ -536,6 +672,17 @@ export class Store {
       .map((s) => ({ start: Number(s.start_at), end: s.end_at === null ? null : Number(s.end_at) }));
     return {
       id: Number(r.id),
+      kind: r.kind as Session['kind'],
+      plan:
+        r.target_ms === null
+          ? null
+          : {
+              targetMs: Number(r.target_ms),
+              breakMs: Number(r.break_ms),
+              baseMs: Number(r.base_ms),
+              breakStartedAt: r.break_started_at === null ? null : Number(r.break_started_at),
+              rounds: Number(r.rounds),
+            },
       subjectId: Number(r.subject_id),
       subjectName: String(r.subject_name),
       subjectColor: String(r.subject_color),
@@ -557,6 +704,18 @@ function toSubject(r: Row): Subject {
     color: String(r.color),
     weeklyGoalMinutes: r.weekly_goal_minutes === null ? null : Number(r.weekly_goal_minutes),
     archived: r.archived === 1,
+  };
+}
+
+function toTask(r: Row): Task {
+  return {
+    id: Number(r.id),
+    title: String(r.title),
+    subjectId: r.subject_id === null ? null : Number(r.subject_id),
+    status: r.status as Task['status'],
+    due: r.due === null ? null : String(r.due),
+    priority: r.priority as Task['priority'],
+    studiedMs: Number(r.studied),
   };
 }
 

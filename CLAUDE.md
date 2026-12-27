@@ -17,6 +17,7 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 - `shared/`: types, the API contract (`api.ts`) and time calculations used by both sides. The app name is in `app.ts`.
 - `electron/`: main process. `db/store.ts` holds every query, `db/migrations.ts` the schema, `timer.ts` the
   running session, sleep detection and recovery.
+- `shared/timer.ts`: what the timer shows and when it reaches zero, for stopwatch, Pomodoro and countdown.
 - `electron/native/MediaHelper.cs`: reads and controls the Spotify desktop app. Built with the C# 5 compiler that
   ships with Windows, so no Visual Studio is needed. `electron/spotify.ts` keeps it running and restarts it.
 - `shared/links.ts`: reads YouTube and Spotify links. `electron/lookup.ts` asks those sites for a public title.
@@ -24,6 +25,8 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 - `shared/note.ts`: the note template and the "still unclear" rules, which depend on the heading text `UNCLEAR_HEADING`.
 - `src/`: React interface. `state/app.ts` is the main store. Colours are CSS variables in `styles.css`.
   `editor/` is the TipTap editor, shared by the note step after Stop and the Notes page.
+- `src/home/`: the Study page around the timer: calendar, chosen day, tasks panel, scratchpad. `src/tasks/`: shared task parts.
+  `pages/Tasks.tsx` is the board. `editor/useAutosave.ts` saves notes and the scratchpad.
 - `src/sound/`: bottom sound bar, its three tabs, floating windows, and its own store (`store.ts`).
 - `public/ambient-worklet.js`: generates rain, brown noise, waves and wind live, without loops. `tests/ambient.test.ts` measures it.
 - `tests/`: Vitest.
@@ -33,6 +36,9 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 - The main process owns the timer and the data. The interface calls `window.dusk.*` and never keeps its own count.
 - To add an API call: add it to `Api` and `API_METHODS` in `shared/api.ts`, then to `api` in `electron/main.ts`.
 - Durations always come from timestamps (`segments`), never from counting ticks.
+- A focus or countdown ends at its exact timestamp, even when noticed late. A break pauses the session, so it is never
+  counted, and the next focus waits for the user.
+- Days are `YYYY-MM-DD` strings in local time. Use the helpers in `shared/time.ts`, not date arithmetic in ms.
 - Never edit a shipped migration. Append a new one. The app copies the database before upgrading it.
 - Any change to a note's text, tags, topic or subject name must call `reindex`, or search goes stale.
 - Note images live in the `images` table and are served at `dusk://image/<hash>`. Remote images are dropped on paste.
@@ -54,6 +60,6 @@ Set `DUSK_DATA_DIR` to use another folder, for example in tests.
 1. Core loop (done)
 2. Notes: tree, search, tags, "Still unclear", Markdown export (done)
 3. Sound panel: Spotify with floating pop-out, ambient sounds, YouTube (done)
-4. Pomodoro (one run is one session, breaks not counted), countdown, tasks, calendar (weeks start on Monday), scratchpad
+4. Pomodoro (one run is one session, breaks not counted), countdown, tasks, calendar (weeks start on Monday), scratchpad (done)
 5. Analytics and habits
 6. Tray, notifications, shortcuts, backup and restore, light theme, installer, README

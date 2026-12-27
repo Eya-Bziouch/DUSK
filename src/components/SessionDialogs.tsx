@@ -1,8 +1,7 @@
 import { elapsed, formatDuration } from '../../shared/time';
+import { clockTime } from '../lib/dates';
 import { useApp } from '../state/app';
 import { Button, Dialog } from './ui';
-
-const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 /** Questions the app must ask before the session can go on. */
 export function SessionDialogs() {
@@ -55,7 +54,7 @@ export function SessionDialogs() {
           </>
         }
       >
-        From {clock(gap.from)} to {clock(gap.to)} ({formatDuration(gap.to - gap.from)}). Should this count as study time?
+        From {clockTime(gap.from)} to {clockTime(gap.to)} ({formatDuration(gap.to - gap.from)}). Should this count as study time?
       </Dialog>
     );
   }

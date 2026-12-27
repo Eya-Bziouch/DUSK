@@ -121,6 +121,32 @@ export const MIGRATIONS: readonly Migration[] = [
     mix TEXT NOT NULL
   ) STRICT;
   `,
+
+  // 4: Pomodoro and countdown, tasks, scratchpad
+  `
+  CREATE TABLE tasks (
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL,
+    subject_id INTEGER REFERENCES subjects(id),
+    status TEXT NOT NULL CHECK (status IN ('todo', 'doing', 'done')),
+    due TEXT,
+    priority TEXT NOT NULL CHECK (priority IN ('low', 'normal', 'high')),
+    position INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    completed_at INTEGER,
+    deleted_at INTEGER
+  ) STRICT;
+
+  ALTER TABLE sessions ADD COLUMN target_ms INTEGER;
+  ALTER TABLE sessions ADD COLUMN break_ms INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE sessions ADD COLUMN base_ms INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE sessions ADD COLUMN break_started_at INTEGER;
+  ALTER TABLE sessions ADD COLUMN rounds INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE sessions ADD COLUMN task_id INTEGER REFERENCES tasks(id);
+  CREATE INDEX sessions_task ON sessions(task_id);
+
+  CREATE TABLE scratchpad (id INTEGER PRIMARY KEY CHECK (id = 1), content TEXT NOT NULL, updated_at INTEGER NOT NULL) STRICT;
+  `,
 ];
 
 export function transaction<T>(db: DatabaseSync, work: () => T): T {

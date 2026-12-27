@@ -31,11 +31,14 @@ const StoredImage = Image.extend({
   parseHTML: () => [{ tag: `img[src^="${IMAGE_URL}"]` }],
 });
 
-export const extensions = [
+const textExtensions = [
   StarterKit.configure({ codeBlock: false, link: { openOnClick: false, defaultProtocol: 'https' } }),
   CodeBlockLowlight.configure({ lowlight: createLowlight(common) }),
   TaskList,
   TaskItem.configure({ nested: true }),
-  StoredImage,
-  Resolved,
 ];
+
+export const extensions = [...textExtensions, StoredImage, Resolved];
+
+/** The scratchpad is for text only. */
+export const scratchpadExtensions = textExtensions;

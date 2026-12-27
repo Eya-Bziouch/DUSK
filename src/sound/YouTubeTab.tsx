@@ -58,7 +58,7 @@ export function YouTubeTab() {
           });
         }}
       >
-        <input aria-label="YouTube link" className={`${inputClass} h-10`} placeholder="Paste a YouTube link" value={link} onChange={(e) => setLink(e.target.value)} />
+        <input aria-label="YouTube link" className={`${inputClass} h-10!`} placeholder="Paste a YouTube link" value={link} onChange={(e) => setLink(e.target.value)} />
         <Button type="submit" disabled={!link.trim() || busy}>Play</Button>
       </form>
       {videos.length === 0 && <p className="text-muted">Videos and playlists you play are kept here, so you can start them again.</p>}

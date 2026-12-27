@@ -2,7 +2,8 @@ import { EditorContent, useEditorState, type Editor } from '@tiptap/react';
 import { Bold, Code, Heading3, ImagePlus, Italic, Link2, List, ListChecks, ListOrdered, SquareCode } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button, inputClass } from '../components/ui';
-import { insertImages, type SaveStatus } from './useNoteEditor';
+import type { SaveStatus } from './useAutosave';
+import { insertImages } from './useNoteEditor';
 
 export function NoteBody({ editor, className = '' }: { editor: Editor | null; className?: string }) {
   return (

@@ -5,7 +5,7 @@ import type { Session } from '../shared/types';
 const at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m).getTime();
 
 const session = (over: Partial<Session>): Session => ({
-  id: 1, subjectId: 1, subjectName: 'Databases', subjectColor: '#AA87AF', topicId: 1, topicName: 'Indexes',
+  id: 1, kind: 'stopwatch', plan: null, subjectId: 1, subjectName: 'Databases', subjectColor: '#AA87AF', topicId: 1, topicName: 'Indexes',
   status: 'finished', startedAt: 0, endedAt: null, segments: [], noteId: null, ...over,
 });
 

@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { API_METHODS, type Bridge } from '../shared/api';
-import type { NoteInput, SpotifyState, TimerState } from '../shared/types';
+import type { NoteInput, SpotifyState, TimerEnd, TimerState } from '../shared/types';
 
 type Reply = { ok: true; value: unknown } | { ok: false; message: string };
 
@@ -24,6 +24,8 @@ function subscribe<T>(channel: string, listener: (value: T) => void): () => void
 const bridge = {
   ...methods,
   saveNoteNow: (input: NoteInput) => void ipcRenderer.sendSync('save-note-now', input),
+  saveScratchpadNow: (content: string) => void ipcRenderer.sendSync('save-scratchpad-now', content),
+  onTimerEnd: (listener: (end: TimerEnd) => void) => subscribe('timer-end', listener),
   onTimerChange: (listener: (state: TimerState) => void) => subscribe('timer', listener),
   onSpotifyChange: (listener: (state: SpotifyState) => void) => subscribe('spotify', listener),
 } as unknown as Bridge;

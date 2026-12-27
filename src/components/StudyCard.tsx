@@ -1,70 +1,142 @@
-import { Pause, Play, Plus, Square } from 'lucide-react';
+import { Pause, Play, Plus, SquareCheckBig, Square, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { elapsed, formatClock, type Day } from '../../shared/time';
-import type { Topic } from '../../shared/types';
+import { elapsed, formatClock, formatDuration, formatRemaining, MINUTE, type Day } from '../../shared/time';
+import { LIMITS, phaseOf } from '../../shared/timer';
+import type { Task, TimerKind, TimerMode, Topic } from '../../shared/types';
+import { useSound } from '../sound/store';
 import { useApp } from '../state/app';
 import { DayStrip } from './DayStrip';
 import { SubjectForm } from './SubjectForm';
-import { Button, Dialog, Dot, inputClass } from './ui';
+import { Button, Dialog, Dot, IconButton, inputClass } from './ui';
 
 export function StudyCard({ today, now }: { today: Day | undefined; now: number }) {
   const active = useApp((s) => s.timer.active);
+  const nextTask = useApp((s) => s.nextTask);
   const hasSubjects = useApp((s) => s.subjects.some((x) => !x.archived));
   const running = active?.status === 'running';
 
   return (
-    <section aria-label="Stopwatch" className="flex min-h-0 flex-col overflow-y-auto rounded-3xl bg-card p-8 [@media(max-height:760px)]:py-5">
-      {active ? <ActiveSession now={now} /> : hasSubjects ? <StartForm /> : <FirstSubject />}
-      <div className={active ? 'pt-6' : 'mt-auto pt-6'}>
+    <section aria-label="Timer" className="flex min-h-[26rem] flex-col rounded-3xl bg-card px-8 py-5">
+      {active ? <ActiveSession now={now} /> : hasSubjects ? <StartForm key={nextTask?.id} task={nextTask} /> : <FirstSubject />}
+      <div className="mt-auto pt-3">
         <DayStrip day={today} now={now} running={running} />
       </div>
     </section>
   );
 }
 
-function Clock({ ms, tone }: { ms: number; tone: string }) {
+function Clock({ time, tone }: { time: string; tone: string }) {
   return (
-    <div role="timer" className={`digits font-serif text-[clamp(4rem,min(9.5vw,15vh),9rem)] leading-none font-light tracking-tight ${tone}`}>
-      {formatClock(ms)}
+    <div role="timer" className={`digits font-serif text-[clamp(4rem,min(7.5vw,12vh),7.5rem)] leading-none font-light tracking-tight ${tone}`}>
+      {time}
     </div>
   );
 }
 
 function ActiveSession({ now }: { now: number }) {
   const active = useApp((s) => s.timer.active)!;
-  const { togglePause, stop } = useApp.getState();
+  const { togglePause, stop, extendTimer } = useApp.getState();
   const running = active.status === 'running';
+  const { name, ms } = phaseOf(active, now);
+  const rounds = active.plan?.rounds ?? 0;
+  const resting = name === 'break' || name === 'breakOver';
+  const heading = {
+    stopwatch: '',
+    focus: `Focus ${rounds + 1}`,
+    break: 'Break',
+    breakOver: 'The break is over',
+    countdown: '',
+    timeUp: 'Time is up',
+  }[name];
+  const studied = formatDuration(elapsed(active.segments, now));
+
+  const stopButton = (
+    <Button variant={name === 'breakOver' ? 'secondary' : 'primary'} className="h-12 px-6" onClick={() => void stop()} title="Ctrl+Enter">
+      <Square size={16} fill="currentColor" />
+      Stop and write note
+    </Button>
+  );
   return (
-    <div className="grid my-auto justify-items-center gap-7 pt-4 text-center">
+    <div className="my-auto grid justify-items-center gap-5 text-center">
       <div className="max-w-full">
         <p className="flex items-center justify-center gap-2 text-muted">
           <Dot color={active.subjectColor} />
           {active.subjectName}
-          {!running && <span>(paused)</span>}
+          {!running && !resting && name !== 'timeUp' && <span>(paused)</span>}
         </p>
         <h1 className="mt-1 font-serif text-3xl break-words select-text">{active.topicName}</h1>
       </div>
-      <Clock ms={elapsed(active.segments, now)} tone={running ? 'text-primary' : 'text-muted'} />
+      <div className="grid justify-items-center gap-2">
+        {heading && <p className={resting ? 'text-success' : 'text-muted'}>{heading}</p>}
+        <Clock
+          time={name === 'stopwatch' ? formatClock(ms) : formatRemaining(ms)}
+          tone={running ? 'text-primary' : resting ? 'text-success' : 'text-muted'}
+        />
+        {name !== 'stopwatch' && (
+          <p className="digits text-sm text-muted">
+            {studied} studied{rounds > 0 && `, ${rounds} focus ${rounds === 1 ? 'period' : 'periods'} done`}
+          </p>
+        )}
+      </div>
       <div className="flex gap-3">
-        <Button className="h-12 px-6" onClick={() => void togglePause()} title="Space">
-          {running ? <Pause size={18} /> : <Play size={18} />}
-          {running ? 'Pause' : 'Resume'}
-        </Button>
-        <Button variant="primary" className="h-12 px-6" onClick={() => void stop()} title="Ctrl+Enter">
-          <Square size={16} fill="currentColor" />
-          Stop and write note
-        </Button>
+        {name === 'timeUp' ? (
+          <Button className="h-12 px-6" onClick={() => void extendTimer(5)}><Plus size={18} /> Add 5 minutes</Button>
+        ) : resting ? (
+          name === 'break' && (
+            <Button className="h-12 px-6" onClick={() => void togglePause()} title="Space"><Play size={18} /> Skip the break</Button>
+          )
+        ) : (
+          <Button className="h-12 px-6" onClick={() => void togglePause()} title="Space">
+            {running ? <Pause size={18} /> : <Play size={18} />}
+            {running ? 'Pause' : 'Resume'}
+          </Button>
+        )}
+        {stopButton}
+        {name === 'breakOver' && (
+          <Button variant="primary" className="h-12 px-6" onClick={() => void togglePause()} title="Space">
+            <Play size={17} fill="currentColor" /> Start focus {rounds + 1}
+          </Button>
+        )}
       </div>
     </div>
   );
 }
 
-function StartForm() {
+const KINDS: { id: TimerKind; label: string }[] = [
+  { id: 'stopwatch', label: 'Stopwatch' },
+  { id: 'pomodoro', label: 'Pomodoro' },
+  { id: 'countdown', label: 'Countdown' },
+];
+
+function Minutes({ label, value, limits, onChange }: { label: string; value: string; limits: readonly [number, number]; onChange: (v: string) => void }) {
+  return (
+    <label className="flex items-center gap-2 text-sm text-muted">
+      {label}
+      <input
+        type="number"
+        required
+        min={limits[0]}
+        max={limits[1]}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="digits h-9 w-18 rounded-lg border border-raised bg-bg px-2.5 text-text"
+      />
+      min
+    </label>
+  );
+}
+
+function StartForm({ task }: { task: Task | null }) {
   const subjects = useApp((s) => s.subjects).filter((s) => !s.archived);
   const lastSubjectId = useApp((s) => s.lastSubjectId);
-  const start = useApp((s) => s.start);
-  const [chosen, setChosen] = useState<number | null>(null);
-  const [topic, setTopic] = useState('');
+  const { settings } = useSound.getState();
+  const [chosen, setChosen] = useState<number | null>(task?.subjectId ?? null);
+  const [topic, setTopic] = useState(task?.title ?? '');
+  const [linked, setLinked] = useState(task);
+  const [kind, setKind] = useState(settings.timerKind);
+  const [focus, setFocus] = useState(String(settings.focusMinutes));
+  const [rest, setRest] = useState(String(settings.breakMinutes));
+  const [length, setLength] = useState(String(settings.countdownMinutes));
   const [topics, setTopics] = useState<Topic[]>([]);
   const [adding, setAdding] = useState(false);
   const subjectId = [chosen, lastSubjectId].find((id) => subjects.some((s) => s.id === id)) ?? subjects[0]!.id;
@@ -77,23 +149,65 @@ function StartForm() {
     };
   }, [subjectId]);
 
+  const submit = async () => {
+    const mode: TimerMode =
+      kind === 'pomodoro'
+        ? { kind, focusMinutes: Number(focus), breakMinutes: Number(rest) }
+        : kind === 'countdown'
+          ? { kind, minutes: Number(length) }
+          : { kind };
+    const started = await useApp.getState().start(subjectId, topic, { mode, taskId: linked?.id ?? null });
+    if (started) {
+      void useSound.getState().changeSettings({
+        timerKind: kind,
+        focusMinutes: Number(focus),
+        breakMinutes: Number(rest),
+        countdownMinutes: Number(length),
+      });
+    }
+  };
+  const planned = kind === 'stopwatch' ? 0 : Number(kind === 'pomodoro' ? focus : length) * MINUTE;
+
   const typed = topic.trim().toLowerCase();
   const suggestions = topics.filter((t) => t.name.toLowerCase().includes(typed) && t.name.toLowerCase() !== typed).slice(0, 5);
 
   return (
     <form
       id="start-form"
-      className="grid gap-7 [@media(max-height:760px)]:gap-4"
+      className="grid gap-3.5"
       onSubmit={(e) => {
         e.preventDefault();
-        if (typed) void start(subjectId, topic);
+        if (typed) void submit();
       }}
     >
-      <div className="justify-self-center pt-2">
-        <Clock ms={0} tone="text-muted" />
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-5 gap-y-2">
+        <fieldset className="flex rounded-xl bg-bg p-1">
+          <legend className="sr-only">Timer</legend>
+          {KINDS.map(({ id, label }) => (
+            <label
+              key={id}
+              className={`relative flex h-8 cursor-pointer items-center rounded-lg px-3 text-sm font-medium transition has-focus-visible:outline-2 has-focus-visible:outline-accent ${
+                id === kind ? 'bg-selected text-on-selected' : 'text-muted hover:text-text'
+              }`}
+            >
+              <input type="radio" name="timer" className="absolute opacity-0" checked={id === kind} onChange={() => setKind(id)} />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+        {kind === 'pomodoro' && (
+          <div className="flex gap-4">
+            <Minutes label="Focus" value={focus} limits={LIMITS.focus} onChange={setFocus} />
+            <Minutes label="Break" value={rest} limits={LIMITS.break} onChange={setRest} />
+          </div>
+        )}
+        {kind === 'countdown' && <Minutes label="Length" value={length} limits={LIMITS.countdown} onChange={setLength} />}
+      </div>
+      <div className="justify-self-center">
+        <Clock time={formatClock(planned)} tone="text-muted" />
       </div>
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">Subject</legend>
+        <legend className="sr-only">Subject</legend>
         <div className="flex flex-wrap gap-2">
           {subjects.map((s) => (
             <label
@@ -113,11 +227,20 @@ function StartForm() {
         </div>
       </fieldset>
       <div>
-        <label htmlFor="topic" className="mb-2 block text-sm font-medium">What are you studying?</label>
+        <div className="mb-2 flex items-center justify-between gap-4 text-sm">
+          <label htmlFor="topic" className="shrink-0 font-medium">What are you studying?</label>
+          {linked && (
+            <span className="-my-2 flex min-w-0 items-center gap-1.5 text-muted">
+              <SquareCheckBig size={15} className="shrink-0" />
+              <span className="truncate">From task “{linked.title}”</span>
+              <IconButton label="Unlink the task" className="size-8" onClick={() => setLinked(null)}><X size={14} /></IconButton>
+            </span>
+          )}
+        </div>
         <div className="flex gap-3">
           <input
             id="topic"
-            autoFocus
+            autoFocus={!task}
             autoComplete="off"
             maxLength={120}
             className={`${inputClass} h-12 text-base`}
@@ -125,11 +248,11 @@ function StartForm() {
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
           />
-          <Button type="submit" variant="primary" className="h-12 px-7" disabled={!typed}>
+          <Button type="submit" variant="primary" className="h-12 px-7" autoFocus={task !== null} disabled={!typed}>
             <Play size={17} fill="currentColor" /> Start
           </Button>
         </div>
-        <div className="mt-3 flex min-h-8 flex-wrap items-center gap-2 text-sm">
+        <div className="mt-2.5 flex min-h-8 flex-wrap items-center gap-2 text-sm">
           {suggestions.length > 0 && <span className="text-muted">Recent:</span>}
           {suggestions.map((t) => (
             <button

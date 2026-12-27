@@ -1,6 +1,5 @@
 import { formatDuration, HOUR, startOfDay, type Day } from '../../shared/time';
-
-const time = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+import { clockTime } from '../lib/dates';
 
 /** Today from midnight to midnight, with every stretch of study drawn where it happened. */
 export function DayStrip({ day, now, running }: { day: Day | undefined; now: number; running: boolean }) {
@@ -17,7 +16,7 @@ export function DayStrip({ day, now, running }: { day: Day | undefined; now: num
           pieces.map((p) => (
             <span
               key={`${session.id}-${p.from}`}
-              title={`${session.subjectName}: ${time(p.from)} to ${time(p.to)}`}
+              title={`${session.subjectName}: ${clockTime(p.from)} to ${clockTime(p.to)}`}
               className="absolute inset-y-0 min-w-1 rounded-full"
               style={{
                 left: position(p.from),

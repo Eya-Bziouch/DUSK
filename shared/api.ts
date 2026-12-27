@@ -8,12 +8,16 @@ import type {
   Preset,
   SearchHit,
   Session,
-  SessionPage,
   Settings,
   SpotifyCommand,
   SpotifyState,
+  StartOptions,
   Subject,
   SubjectInput,
+  Task,
+  TaskInput,
+  TaskStatus,
+  TimerEnd,
   TimerState,
   Topic,
   UnclearItem,
@@ -23,9 +27,11 @@ import type {
 /** Every call the interface can make to the main process. */
 export interface Api {
   getTimer(): TimerState;
-  startSession(subjectId: number, topic: string): TimerState;
+  startSession(subjectId: number, topic: string, options?: StartOptions): TimerState;
   pauseSession(): TimerState;
   resumeSession(): TimerState;
+  /** Gives a countdown more minutes and continues it. */
+  extendTimer(minutes: number): TimerState;
   stopSession(): Session;
   acceptRecovery(): TimerState;
   resolveGap(keep: boolean): TimerState;
@@ -36,9 +42,21 @@ export interface Api {
   listTopics(subjectId: number): Topic[];
   getLastSubjectId(): number | null;
 
-  listSessions(limit: number): SessionPage;
+  /** Finished sessions with study time between two moments, newest first. */
+  listSessions(from: number, to: number): Session[];
   deleteSession(id: number): void;
   restoreSession(id: number): void;
+
+  listTasks(): Task[];
+  createTask(input: TaskInput): Task;
+  updateTask(id: number, input: TaskInput): Task;
+  /** Without an index, done tasks go to the top of their column and others to the bottom. */
+  moveTask(id: number, status: TaskStatus, index?: number): void;
+  deleteTask(id: number): void;
+  restoreTask(id: number): void;
+
+  getScratchpad(): string | null;
+  saveScratchpad(content: string): void;
 
   listNotes(): NoteSummary[];
   getNote(id: number): Note;
@@ -91,6 +109,7 @@ export const API_METHODS: readonly ApiMethod[] = [
   'startSession',
   'pauseSession',
   'resumeSession',
+  'extendTimer',
   'stopSession',
   'acceptRecovery',
   'resolveGap',
@@ -102,6 +121,14 @@ export const API_METHODS: readonly ApiMethod[] = [
   'listSessions',
   'deleteSession',
   'restoreSession',
+  'listTasks',
+  'createTask',
+  'updateTask',
+  'moveTask',
+  'deleteTask',
+  'restoreTask',
+  'getScratchpad',
+  'saveScratchpad',
   'listNotes',
   'getNote',
   'getNoteForSession',
@@ -141,6 +168,8 @@ export type Bridge = {
 } & {
   /** Blocks until the note is on disk. Only for the moment the window is closing. */
   saveNoteNow(input: NoteInput): void;
+  saveScratchpadNow(content: string): void;
+  onTimerEnd(listener: (end: TimerEnd) => void): () => void;
   onTimerChange(listener: (state: TimerState) => void): () => void;
   onSpotifyChange(listener: (state: SpotifyState) => void): () => void;
 };

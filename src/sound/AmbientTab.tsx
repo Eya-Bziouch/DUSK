@@ -71,7 +71,7 @@ export function AmbientTab() {
         >
           <input
             aria-label="Preset name"
-            className={`${inputClass} h-10`}
+            className={`${inputClass} h-10!`}
             placeholder={playing ? 'Name this mix' : 'Play sounds to save a mix'}
             disabled={!playing}
             maxLength={40}

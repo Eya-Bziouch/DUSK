@@ -149,12 +149,25 @@ async function exportNotes(store: Store, scope: ExportScope): Promise<number | n
   return wanted.length;
 }
 
-function connect(store: Store, timer: Timer, spotify: Spotify): void {
+/** Answers a call that blocks the interface, used only while the window closes. */
+function onClosing<T>(channel: string, save: (value: T) => void): void {
+  ipcMain.on(channel, (event, value: T) => {
+    try {
+      save(value);
+      event.returnValue = true;
+    } catch {
+      event.returnValue = false;
+    }
+  });
+}
+
+function connect(store: Store, timer: Timer, spotify: Spotify, afterCall: () => void): void {
   const api: Api = {
     getTimer: () => timer.state(),
-    startSession: (subjectId, topic) => timer.start(subjectId, topic),
+    startSession: (subjectId, topic, options) => timer.start(subjectId, topic, options),
     pauseSession: () => timer.pause(),
     resumeSession: () => timer.resume(),
+    extendTimer: (minutes) => timer.extend(minutes),
     stopSession: () => timer.stop(),
     acceptRecovery: () => timer.acceptRecovery(),
     resolveGap: (keep) => timer.resolveGap(keep),
@@ -163,9 +176,17 @@ function connect(store: Store, timer: Timer, spotify: Spotify): void {
     updateSubject: (id, input) => store.updateSubject(id, input),
     listTopics: (subjectId) => store.listTopics(subjectId),
     getLastSubjectId: () => store.getLastSubjectId(),
-    listSessions: (limit) => store.listSessions(limit),
+    listSessions: (from, to) => store.listSessions(from, to),
     deleteSession: (id) => store.deleteSession(id),
     restoreSession: (id) => store.restoreSession(id),
+    listTasks: () => store.listTasks(),
+    createTask: (input) => store.createTask(input),
+    updateTask: (id, input) => store.updateTask(id, input),
+    moveTask: (id, status, index) => store.moveTask(id, status, index),
+    deleteTask: (id) => store.deleteTask(id),
+    restoreTask: (id) => store.restoreTask(id),
+    getScratchpad: () => store.getScratchpad(),
+    saveScratchpad: (content) => store.saveScratchpad(content),
     listNotes: () => store.listNotes(),
     getNote: (id) => store.getNote(id),
     getNoteForSession: (id) => store.getNoteForSession(id),
@@ -220,17 +241,13 @@ function connect(store: Store, timer: Timer, spotify: Spotify): void {
       return { ok: true, value: await (api[name] as (...a: unknown[]) => unknown)(...args) };
     } catch (error) {
       return { ok: false, message: error instanceof Error ? error.message : String(error) };
+    } finally {
+      afterCall();
     }
   });
 
-  ipcMain.on('save-note-now', (event, input: NoteInput) => {
-    try {
-      store.saveNote(input);
-      event.returnValue = true;
-    } catch {
-      event.returnValue = false;
-    }
-  });
+  onClosing('save-note-now', (input: NoteInput) => store.saveNote(input));
+  onClosing('save-scratchpad-now', (content: string) => store.saveScratchpad(content));
 }
 
 /** Keeps a copy of the data as it was before a new version of the app changes its structure. */
@@ -248,20 +265,30 @@ function start(): void {
   backUpBeforeUpgrade(db);
   migrate(db);
   const store = new Store(db);
-  const timer = new Timer(store);
-  serve(store);
-  const spotify = new Spotify(helperPath, (state) => {
-    if (window && !window.isDestroyed()) window.webContents.send('spotify', state);
-  });
-  connect(store, timer, spotify);
-
-  const tick = () => {
-    if (timer.tick()) window?.webContents.send('timer', timer.state());
+  const send = (channel: string, value: unknown) => {
+    if (window && !window.isDestroyed()) window.webContents.send(channel, value);
   };
+  const timer = new Timer(store, Date.now, (end) => send('timer-end', end));
+  serve(store);
+  const spotify = new Spotify(helperPath, (state) => send('spotify', state));
+
+  let alarm: NodeJS.Timeout | undefined;
+  /** The regular tick is too coarse to end a countdown on the second. */
+  const setAlarm = () => {
+    clearTimeout(alarm);
+    const end = timer.nextEnd();
+    if (end !== null && end - Date.now() <= 2 * TICK_MS) alarm = setTimeout(tick, Math.max(1, end - Date.now()));
+  };
+  const tick = () => {
+    if (timer.tick()) send('timer', timer.state());
+    setAlarm();
+  };
+  connect(store, timer, spotify, setAlarm);
   setInterval(tick, TICK_MS);
   powerMonitor.on('suspend', tick);
   powerMonitor.on('resume', tick);
   app.on('will-quit', () => {
+    clearTimeout(alarm);
     spotify.close();
     db.close();
   });

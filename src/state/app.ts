@@ -1,9 +1,20 @@
 import { create } from 'zustand';
-import type { ExportScope, NoteSummary, Session, Subject, SubjectInput, TimerState } from '../../shared/types';
+import { addDays, dayKey, dayStart, monthDays } from '../../shared/time';
+import { phaseOf } from '../../shared/timer';
+import type {
+  ExportScope,
+  NoteSummary,
+  Session,
+  StartOptions,
+  Subject,
+  SubjectInput,
+  Task,
+  TaskInput,
+  TaskStatus,
+  TimerState,
+} from '../../shared/types';
 
-export type Page = 'study' | 'notes' | 'settings';
-
-const PAGE_SIZE = 50;
+export type Page = 'study' | 'tasks' | 'notes' | 'settings';
 
 interface Toast {
   id: number;
@@ -17,9 +28,16 @@ interface AppState {
   page: Page;
   timer: TimerState;
   subjects: Subject[];
-  sessions: Session[];
-  hasMore: boolean;
-  limit: number;
+  tasks: Task[];
+  /** The month on the calendar, as YYYY-MM. */
+  month: string;
+  /** The day chosen on the calendar, or null to follow today. */
+  selectedDay: string | null;
+  /** Finished sessions of the weeks the calendar shows. */
+  monthSessions: Session[];
+  todaySessions: Session[];
+  /** The task chosen for the next session. */
+  nextTask: Task | null;
   lastSubjectId: number | null;
   notes: NoteSummary[];
   /** What the Notes page shows on the right. */
@@ -33,15 +51,24 @@ interface AppState {
 
   load(): Promise<void>;
   refresh(): Promise<void>;
-  showOlder(): Promise<void>;
+  showMonth(month: string): Promise<void>;
+  selectDay(day: string | null): Promise<void>;
   setPage(page: Page): void;
   setTimer(timer: TimerState): void;
-  start(subjectId: number, topic: string): Promise<boolean>;
+  start(subjectId: number, topic: string, options: StartOptions): Promise<boolean>;
   togglePause(): Promise<void>;
+  extendTimer(minutes: number): Promise<void>;
   stop(): Promise<void>;
   acceptRecovery(): Promise<void>;
   resolveGap(keep: boolean): Promise<void>;
   keepShortSession(keep: boolean): Promise<void>;
+  chooseTask(task: Task | null): void;
+  /** Creates a task, or changes the one with this id. */
+  saveTask(id: number | null, input: TaskInput): Promise<boolean>;
+  moveTask(task: Task, status: TaskStatus, index?: number): Promise<void>;
+  completeTask(task: Task): Promise<void>;
+  deleteTask(task: Task): Promise<void>;
+
   openNote(session: Session): void;
   closeNote(): Promise<void>;
   deleteSession(session: Session): Promise<void>;
@@ -77,9 +104,12 @@ export const useApp = create<AppState>((set, get) => {
     page: 'study',
     timer: { active: null, needsRecovery: false, gap: null },
     subjects: [],
-    sessions: [],
-    hasMore: false,
-    limit: PAGE_SIZE,
+    tasks: [],
+    month: dayKey(Date.now()).slice(0, 7),
+    selectedDay: null,
+    monthSessions: [],
+    todaySessions: [],
+    nextTask: null,
     lastSubjectId: null,
     notes: [],
     notesView: 'note',
@@ -96,26 +126,50 @@ export const useApp = create<AppState>((set, get) => {
       });
     },
     refresh: async () => {
-      const [subjects, page, lastSubjectId, notes] = await Promise.all([
+      const { month } = get();
+      const today = dayKey(Date.now());
+      const [subjects, monthSessions, todaySessions, lastSubjectId, notes, tasks] = await Promise.all([
         window.dusk.listSubjects(),
-        window.dusk.listSessions(get().limit),
+        sessionsOf(monthDays(month)),
+        sessionsOf([today]),
         window.dusk.getLastSubjectId(),
         window.dusk.listNotes(),
+        window.dusk.listTasks(),
       ]);
-      set({ notes, subjects, sessions: page.sessions, hasMore: page.hasMore, lastSubjectId });
+      set({ notes, subjects, todaySessions, lastSubjectId, tasks });
+      // The calendar may have moved on while this was loading.
+      if (get().month === month) set({ monthSessions });
     },
-    showOlder: async () => {
-      set({ limit: get().limit + PAGE_SIZE });
-      await guard(get().refresh);
+    showMonth: async (month) => {
+      set({ month });
+      await guard(async () => {
+        const monthSessions = await sessionsOf(monthDays(month));
+        if (get().month === month) set({ monthSessions });
+      });
+    },
+    selectDay: async (day) => {
+      set({ selectedDay: day });
+      const month = (day ?? dayKey(Date.now())).slice(0, 7);
+      if (month !== get().month) await get().showMonth(month);
     },
     setPage: (page) => set({ page }),
     setTimer: (timer) => set({ timer }),
 
-    start: (subjectId, topic) =>
-      guard(async () => set({ timer: await window.dusk.startSession(subjectId, topic), page: 'study' })),
+    start: (subjectId, topic, options) =>
+      guard(async () => {
+        set({ timer: await window.dusk.startSession(subjectId, topic, options), nextTask: null });
+        // Starting can move a task to Doing.
+        await get().refresh();
+      }),
     togglePause: async () => {
-      const running = get().timer.active?.status === 'running';
+      const { active } = get().timer;
+      // At the end of a countdown there is nothing left to pause.
+      if (!active || phaseOf(active, Date.now()).name === 'timeUp') return;
+      const running = active.status === 'running';
       await guard(async () => set({ timer: await (running ? window.dusk.pauseSession() : window.dusk.resumeSession()) }));
+    },
+    extendTimer: async (minutes) => {
+      await guard(async () => set({ timer: await window.dusk.extendTimer(minutes) }));
     },
     stop: async () => {
       await guard(async () => {
@@ -137,6 +191,38 @@ export const useApp = create<AppState>((set, get) => {
       set({ shortSession: null });
       if (keep) set({ noteFor: session });
       else await get().deleteSession(session);
+    },
+
+    chooseTask: (task) => {
+      if (task && get().timer.active) return get().notify('Stop the current session first.', { error: true });
+      set({ nextTask: task, page: 'study' });
+    },
+    saveTask: (id, input) =>
+      guard(async () => {
+        await (id === null ? window.dusk.createTask(input) : window.dusk.updateTask(id, input));
+        set({ tasks: await window.dusk.listTasks() });
+      }),
+    moveTask: async (task, status, index) => {
+      await guard(async () => {
+        await window.dusk.moveTask(task.id, status, index);
+        set({ tasks: await window.dusk.listTasks() });
+      });
+    },
+    completeTask: async (task) => {
+      await get().moveTask(task, 'done');
+      get().notify(`“${task.title}” is done`, { undo: () => get().moveTask(task, task.status) });
+    },
+    deleteTask: async (task) => {
+      await guard(async () => {
+        await window.dusk.deleteTask(task.id);
+        set({ tasks: await window.dusk.listTasks(), nextTask: get().nextTask?.id === task.id ? null : get().nextTask });
+        get().notify('Task deleted', {
+          undo: async () => {
+            await window.dusk.restoreTask(task.id);
+            set({ tasks: await window.dusk.listTasks() });
+          },
+        });
+      });
     },
 
     openNote: (session) => set({ noteFor: session }),
@@ -209,6 +295,9 @@ export const useApp = create<AppState>((set, get) => {
     dismissToast: () => set({ toast: null }),
   };
 });
+
+const sessionsOf = (days: string[]) =>
+  window.dusk.listSessions(dayStart(days[0]!), dayStart(addDays(days.at(-1)!, 1)));
 
 export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

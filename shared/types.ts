@@ -20,8 +20,38 @@ export interface Segment {
 
 export type SessionStatus = 'running' | 'paused' | 'finished';
 
+export type TimerKind = 'stopwatch' | 'pomodoro' | 'countdown';
+
+export type TimerMode =
+  | { kind: 'stopwatch' }
+  | { kind: 'pomodoro'; focusMinutes: number; breakMinutes: number }
+  | { kind: 'countdown'; minutes: number };
+
+export interface StartOptions {
+  mode?: TimerMode;
+  taskId?: number | null;
+}
+
+/** What reached zero. */
+export type TimerEnd = 'focus' | 'break' | 'countdown';
+
+/** The lengths and position of a Pomodoro or countdown. Studied time still comes from the segments. */
+export interface Plan {
+  /** Length of one focus, or of the countdown. */
+  targetMs: number;
+  /** 0 for a countdown. */
+  breakMs: number;
+  /** Time already studied when the current focus began. */
+  baseMs: number;
+  breakStartedAt: number | null;
+  /** Focus periods completed. */
+  rounds: number;
+}
+
 export interface Session {
   id: number;
+  kind: TimerKind;
+  plan: Plan | null;
   subjectId: number;
   subjectName: string;
   subjectColor: string;
@@ -32,6 +62,26 @@ export interface Session {
   endedAt: number | null;
   segments: Segment[];
   noteId: number | null;
+}
+
+export const TASK_STATUSES = ['todo', 'doing', 'done'] as const;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+export const PRIORITIES = ['low', 'normal', 'high'] as const;
+export type Priority = (typeof PRIORITIES)[number];
+
+export interface TaskInput {
+  title: string;
+  subjectId: number | null;
+  status: TaskStatus;
+  /** Local day as YYYY-MM-DD. */
+  due: string | null;
+  priority: Priority;
+}
+
+export interface Task extends TaskInput {
+  id: number;
+  /** Time studied in sessions started from this task. */
+  studiedMs: number;
 }
 
 export interface NoteSummary {
@@ -119,11 +169,23 @@ export interface Preset {
 }
 
 export interface Settings {
+  /** Offered when starting the next session. */
+  timerKind: TimerKind;
+  focusMinutes: number;
+  breakMinutes: number;
+  countdownMinutes: number;
+  /** Play a sound when a focus, break or countdown ends. */
+  chime: boolean;
   pauseSpotifyForVideo: boolean;
   ambientVolumes: Record<AmbientSound, number>;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  timerKind: 'stopwatch',
+  focusMinutes: 50,
+  breakMinutes: 10,
+  countdownMinutes: 30,
+  chime: true,
   pauseSpotifyForVideo: false,
   ambientVolumes: { rain: 0.6, brown: 0.5, waves: 0.6, wind: 0.5 },
 };
@@ -152,8 +214,3 @@ export interface SubjectInput {
 
 /** Autosave of an existing note, or the first save of a session's note. */
 export type NoteInput = { content: string } & ({ noteId: number } | { sessionId: number });
-
-export interface SessionPage {
-  sessions: Session[];
-  hasMore: boolean;
-}
