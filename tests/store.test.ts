@@ -85,7 +85,7 @@ describe('sessions', () => {
   it('restores a deleted session with its note', () => {
     store.startSession(subjectId, 'Indexes');
     const { id } = store.stopSession();
-    store.saveNote({ sessionId: id, content: '{}', text: 'B-trees' });
+    store.saveNote({ sessionId: id, content: '{"type":"doc"}' });
     store.deleteSession(id);
     expect(store.listSessions(10).sessions).toHaveLength(0);
     store.restoreSession(id);
@@ -94,7 +94,7 @@ describe('sessions', () => {
   it('does not bring back a note deleted earlier', () => {
     store.startSession(subjectId, 'Indexes');
     const { id } = store.stopSession();
-    store.deleteNote(store.saveNote({ sessionId: id, content: '{}', text: 'old' }).id);
+    store.deleteNote(store.saveNote({ sessionId: id, content: '{"type":"doc"}' }).id);
     now += MINUTE;
     store.deleteSession(id);
     store.restoreSession(id);
@@ -115,9 +115,9 @@ describe('notes', () => {
   it('updates the same note on every autosave', () => {
     store.startSession(subjectId, 'Indexes');
     const { id } = store.stopSession();
-    const first = store.saveNote({ sessionId: id, content: 'a', text: 'a' });
-    const second = store.saveNote({ sessionId: id, content: 'ab', text: 'ab' });
-    expect(second).toMatchObject({ id: first.id, content: 'ab' });
+    const first = store.saveNote({ sessionId: id, content: '{"type":"doc"}' });
+    const second = store.saveNote({ sessionId: id, content: '{"type":"doc","content":[]}' });
+    expect(second).toMatchObject({ id: first.id, content: '{"type":"doc","content":[]}' });
   });
 });
 

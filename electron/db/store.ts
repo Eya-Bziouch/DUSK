@@ -1,6 +1,23 @@
+import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import { IMAGE_URL, NOTE_TEMPLATE, plainText, previewOf, setResolved, unclearEntries, type DocNode } from '../../shared/note';
 import { cutGap } from '../../shared/time';
-import type { Gap, Note, NoteInput, Segment, Session, SessionPage, Subject, SubjectInput, Topic } from '../../shared/types';
+import {
+  SEARCH_MARK,
+  type Gap,
+  type Note,
+  type NoteInput,
+  type NoteSummary,
+  type SearchHit,
+  type Segment,
+  type Session,
+  type SessionPage,
+  type Subject,
+  type SubjectInput,
+  type Topic,
+  type UnclearItem,
+} from '../../shared/types';
+import type { StoredImage } from '../export';
 import { transaction } from './migrations';
 
 type Row = Record<string, unknown>;
@@ -12,6 +29,22 @@ const SESSION_COLUMNS = `
   JOIN subjects sub ON sub.id = s.subject_id
   JOIN topics t ON t.id = s.topic_id
   LEFT JOIN notes n ON n.session_id = s.id AND n.deleted_at IS NULL`;
+
+const NOTE_COLUMNS = `
+  n.id, n.session_id, n.subject_id, n.topic_id, n.preview, n.pinned, n.created_at,
+  sub.name AS subject_name, sub.color AS subject_color, t.name AS topic_name, s.started_at,
+  (SELECT SUM(end_at - start_at) FROM segments WHERE session_id = n.session_id) AS duration,
+  (SELECT json_group_array(tag) FROM (SELECT tag FROM note_tags WHERE note_id = n.id ORDER BY tag)) AS tags`;
+
+const NOTE_TABLES = `
+  FROM notes n
+  JOIN subjects sub ON sub.id = n.subject_id
+  JOIN topics t ON t.id = n.topic_id
+  LEFT JOIN sessions s ON s.id = n.session_id
+  WHERE n.deleted_at IS NULL`;
+
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 
 /** All reads and writes of the database. Every method leaves the data consistent. */
 export class Store {
@@ -39,9 +72,12 @@ export class Store {
 
   updateSubject(id: number, input: SubjectInput): Subject {
     const v = this.checkSubject(input, id);
-    this.db
-      .prepare('UPDATE subjects SET name = ?, color = ?, weekly_goal_minutes = ?, archived = ? WHERE id = ?')
-      .run(v.name, v.color, v.weeklyGoalMinutes, Number(v.archived), id);
+    transaction(this.db, () => {
+      this.db
+        .prepare('UPDATE subjects SET name = ?, color = ?, weekly_goal_minutes = ?, archived = ? WHERE id = ?')
+        .run(v.name, v.color, v.weeklyGoalMinutes, Number(v.archived), id);
+      for (const row of this.db.prepare('SELECT id FROM notes WHERE subject_id = ?').all(id)) this.reindex(Number(row.id));
+    });
     return this.subject(id);
   }
 
@@ -71,23 +107,16 @@ export class Store {
   }
 
   startSession(subjectId: number, topicName: string): Session {
-    const name = topicName.trim();
-    if (!name) throw new Error('Type a topic first.');
     if (this.activeSession()) throw new Error('A session is already running.');
     if (this.subject(subjectId).archived) throw new Error('This subject is archived.');
     const now = this.now();
     return transaction(this.db, () => {
-      const topic = this.db
-        .prepare(
-          `INSERT INTO topics (subject_id, name, created_at, last_used_at) VALUES (?, ?, ?, ?)
-           ON CONFLICT (subject_id, name) DO UPDATE SET last_used_at = excluded.last_used_at RETURNING id`,
-        )
-        .get(subjectId, name, now, now)!;
+      const topicId = this.useTopic(subjectId, topicName);
       const { lastInsertRowid } = this.db
         .prepare(
           `INSERT INTO sessions (subject_id, topic_id, status, started_at, last_seen_at) VALUES (?, ?, 'running', ?, ?)`,
         )
-        .run(subjectId, Number(topic.id), now, now);
+        .run(subjectId, topicId, now, now);
       this.db.prepare('INSERT INTO segments (session_id, start_at) VALUES (?, ?)').run(lastInsertRowid, now);
       return this.session(Number(lastInsertRowid));
     });
@@ -186,23 +215,43 @@ export class Store {
 
   // Notes
 
+  /** Newest first, without their content. */
+  listNotes(): NoteSummary[] {
+    return this.db
+      .prepare(`SELECT ${NOTE_COLUMNS} ${NOTE_TABLES} ORDER BY COALESCE(s.started_at, n.created_at) DESC, n.id DESC`)
+      .all()
+      .map(toNoteSummary);
+  }
+
+  allNotes(): Note[] {
+    return this.db.prepare(`SELECT ${NOTE_COLUMNS}, n.content ${NOTE_TABLES}`).all().map(toNote);
+  }
+
+  getNote(id: number): Note {
+    const row = this.db.prepare(`SELECT ${NOTE_COLUMNS}, n.content ${NOTE_TABLES} AND n.id = ?`).get(id);
+    if (!row) throw new Error('This note no longer exists.');
+    return toNote(row);
+  }
+
   getNoteForSession(sessionId: number): Note | null {
-    const row = this.db.prepare('SELECT * FROM notes WHERE session_id = ? AND deleted_at IS NULL').get(sessionId);
+    const row = this.db.prepare(`SELECT ${NOTE_COLUMNS}, n.content ${NOTE_TABLES} AND n.session_id = ?`).get(sessionId);
     return row ? toNote(row) : null;
   }
 
+  createNote(subjectId: number, topicName: string): Note {
+    this.subject(subjectId);
+    return transaction(this.db, () => this.insertNote(null, subjectId, this.useTopic(subjectId, topicName), NOTE_TEMPLATE));
+  }
+
   saveNote(input: NoteInput): Note {
-    const session = this.session(input.sessionId);
-    const now = this.now();
-    this.db
-      .prepare(
-        `INSERT INTO notes (session_id, subject_id, topic_id, content, text, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT (session_id) WHERE deleted_at IS NULL AND session_id IS NOT NULL
-         DO UPDATE SET content = excluded.content, text = excluded.text, updated_at = excluded.updated_at`,
-      )
-      .run(session.id, session.subjectId, session.topicId, input.content, input.text, now, now);
-    return this.getNoteForSession(session.id)!;
+    const doc = JSON.parse(input.content) as DocNode;
+    return transaction(this.db, () => {
+      if ('noteId' in input) return this.updateNote(input.noteId, doc);
+      const existing = this.getNoteForSession(input.sessionId);
+      if (existing) return this.updateNote(existing.id, doc);
+      const session = this.session(input.sessionId);
+      return this.insertNote(session.id, session.subjectId, session.topicId, doc);
+    });
   }
 
   deleteNote(id: number): void {
@@ -210,10 +259,121 @@ export class Store {
   }
 
   restoreNote(id: number): void {
+    const newer = this.db
+      .prepare(
+        `SELECT 1 FROM notes n JOIN notes old ON old.session_id = n.session_id
+         WHERE old.id = ? AND n.id <> old.id AND n.deleted_at IS NULL`,
+      )
+      .get(id);
+    if (newer) throw new Error('This session already has a newer note.');
     this.db.prepare('UPDATE notes SET deleted_at = NULL WHERE id = ?').run(id);
   }
 
+  setPinned(id: number, pinned: boolean): void {
+    this.db.prepare('UPDATE notes SET pinned = ? WHERE id = ?').run(Number(pinned), id);
+  }
+
+  setTags(id: number, tags: string[]): string[] {
+    const clean = tags.map((t) => t.trim().replace(/^#+/, '').replace(/\s+/g, ' ').slice(0, 40)).filter(Boolean);
+    return transaction(this.db, () => {
+      this.db.prepare('DELETE FROM note_tags WHERE note_id = ?').run(id);
+      // Reuse the spelling of a tag that already exists elsewhere.
+      const insert = this.db.prepare(
+        `INSERT OR IGNORE INTO note_tags (note_id, tag)
+         VALUES (?, COALESCE((SELECT tag FROM note_tags WHERE tag = ? LIMIT 1), ?))`,
+      );
+      for (const tag of clean) insert.run(id, tag, tag);
+      this.reindex(id);
+      return this.getNote(id).tags;
+    });
+  }
+
+  /** Finds notes containing every word. The last letters of a word may be missing. */
+  searchNotes(query: string): SearchHit[] {
+    const words = query.match(/[\p{L}\p{N}]+/gu);
+    if (!words) return [];
+    return this.db
+      .prepare(
+        `SELECT notes_fts.rowid AS id, snippet(notes_fts, 0, ?, ?, '…', 14) AS snippet
+         FROM notes_fts JOIN notes n ON n.id = notes_fts.rowid
+         WHERE notes_fts MATCH ? AND n.deleted_at IS NULL
+         ORDER BY bm25(notes_fts, 1, 4, 2, 4) LIMIT 100`,
+      )
+      .all(SEARCH_MARK.start, SEARCH_MARK.end, words.map((w) => `"${w}"*`).join(' '))
+      .map((r) => ({ noteId: Number(r.id), snippet: String(r.snippet) }));
+  }
+
+  listUnclear(): UnclearItem[] {
+    return this.allNotes()
+      .sort((a, b) => b.date - a.date)
+      .flatMap((n) => unclearEntries(JSON.parse(n.content) as DocNode).map((e) => ({ noteId: n.id, ...e })));
+  }
+
+  resolveUnclear(item: UnclearItem, resolved: boolean): void {
+    const doc = setResolved(JSON.parse(this.getNote(item.noteId).content) as DocNode, item.path, item.text, resolved);
+    if (!doc) throw new Error('This note has changed. Open it to update the item.');
+    transaction(this.db, () => this.updateNote(item.noteId, doc));
+  }
+
+  saveImage(mime: string, data: Uint8Array): string {
+    if (!IMAGE_TYPES.includes(mime)) throw new Error('Only PNG, JPEG, GIF and WebP images can be added.');
+    if (data.byteLength > MAX_IMAGE_BYTES) throw new Error('This image is larger than 20 MB.');
+    const id = createHash('sha256').update(data).digest('hex');
+    this.db.prepare('INSERT OR IGNORE INTO images (id, mime, data) VALUES (?, ?, ?)').run(id, mime, data);
+    return IMAGE_URL + id;
+  }
+
+  getImage(id: string): StoredImage | null {
+    const row = this.db.prepare('SELECT mime, data FROM images WHERE id = ?').get(id);
+    return row ? { mime: String(row.mime), data: row.data as Uint8Array } : null;
+  }
+
   // Helpers
+
+  private useTopic(subjectId: number, topicName: string): number {
+    const name = topicName.trim();
+    if (!name) throw new Error('Type a topic first.');
+    const now = this.now();
+    const row = this.db
+      .prepare(
+        `INSERT INTO topics (subject_id, name, created_at, last_used_at) VALUES (?, ?, ?, ?)
+         ON CONFLICT (subject_id, name) DO UPDATE SET last_used_at = excluded.last_used_at RETURNING id`,
+      )
+      .get(subjectId, name, now, now);
+    return Number(row!.id);
+  }
+
+  private insertNote(sessionId: number | null, subjectId: number, topicId: number, doc: DocNode): Note {
+    const now = this.now();
+    const { lastInsertRowid } = this.db
+      .prepare(
+        `INSERT INTO notes (session_id, subject_id, topic_id, content, text, preview, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(sessionId, subjectId, topicId, JSON.stringify(doc), plainText(doc), previewOf(doc), now, now);
+    this.reindex(Number(lastInsertRowid));
+    return this.getNote(Number(lastInsertRowid));
+  }
+
+  private updateNote(id: number, doc: DocNode): Note {
+    this.db
+      .prepare('UPDATE notes SET content = ?, text = ?, preview = ?, updated_at = ? WHERE id = ?')
+      .run(JSON.stringify(doc), plainText(doc), previewOf(doc), this.now(), id);
+    this.reindex(id);
+    return this.getNote(id);
+  }
+
+  private reindex(noteId: number): void {
+    this.db.prepare('DELETE FROM notes_fts WHERE rowid = ?').run(noteId);
+    this.db
+      .prepare(
+        `INSERT INTO notes_fts (rowid, text, topic, subject, tags)
+         SELECT n.id, n.text, t.name, s.name,
+                COALESCE((SELECT group_concat(tag, ' ') FROM note_tags WHERE note_id = n.id), '')
+         FROM notes n JOIN topics t ON t.id = n.topic_id JOIN subjects s ON s.id = n.subject_id WHERE n.id = ?`,
+      )
+      .run(noteId);
+  }
 
   private subject(id: number): Subject {
     const row = this.db.prepare('SELECT * FROM subjects WHERE id = ?').get(id);
@@ -284,14 +444,23 @@ function toSubject(r: Row): Subject {
   };
 }
 
-function toNote(r: Row): Note {
+function toNoteSummary(r: Row): NoteSummary {
   return {
     id: Number(r.id),
     sessionId: r.session_id === null ? null : Number(r.session_id),
     subjectId: Number(r.subject_id),
+    subjectName: String(r.subject_name),
+    subjectColor: String(r.subject_color),
     topicId: Number(r.topic_id),
-    content: String(r.content),
-    createdAt: Number(r.created_at),
-    updatedAt: Number(r.updated_at),
+    topicName: String(r.topic_name),
+    date: Number(r.started_at ?? r.created_at),
+    durationMs: r.duration === null ? null : Number(r.duration),
+    preview: String(r.preview),
+    pinned: r.pinned === 1,
+    tags: JSON.parse(String(r.tags)) as string[],
   };
+}
+
+function toNote(r: Row): Note {
+  return { ...toNoteSummary(r), content: String(r.content) };
 }

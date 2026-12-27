@@ -1,10 +1,13 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { plainText, previewOf, type DocNode } from '../../shared/note';
+
+type Migration = string | ((db: DatabaseSync) => void);
 
 /**
  * Each entry upgrades the database by one version. Never edit an entry that has shipped:
  * add a new one at the end instead.
  */
-export const MIGRATIONS: readonly string[] = [
+export const MIGRATIONS: readonly Migration[] = [
   `
   CREATE TABLE subjects (
     id INTEGER PRIMARY KEY,
@@ -62,6 +65,34 @@ export const MIGRATIONS: readonly string[] = [
 
   CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
   `,
+
+  // 2: pinning, tags, images and full-text search
+  (db) => {
+    db.exec(`
+      ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE notes ADD COLUMN preview TEXT NOT NULL DEFAULT '';
+
+      CREATE TABLE note_tags (
+        note_id INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+        tag TEXT NOT NULL COLLATE NOCASE,
+        PRIMARY KEY (note_id, tag)
+      ) STRICT;
+
+      CREATE TABLE images (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL) STRICT;
+
+      CREATE VIRTUAL TABLE notes_fts USING fts5(text, topic, subject, tags, tokenize = "unicode61 remove_diacritics 2");
+    `);
+    const update = db.prepare('UPDATE notes SET preview = ?, text = ? WHERE id = ?');
+    for (const row of db.prepare('SELECT id, content FROM notes').all()) {
+      const doc = JSON.parse(String(row.content)) as DocNode;
+      update.run(previewOf(doc), plainText(doc), Number(row.id));
+    }
+    db.exec(`
+      INSERT INTO notes_fts (rowid, text, topic, subject, tags)
+      SELECT n.id, n.text, t.name, s.name, '' FROM notes n
+      JOIN topics t ON t.id = n.topic_id JOIN subjects s ON s.id = n.subject_id;
+    `);
+  },
 ];
 
 export function transaction<T>(db: DatabaseSync, work: () => T): T {
@@ -80,14 +111,16 @@ export function schemaVersion(db: DatabaseSync): number {
   return Number(db.prepare('PRAGMA user_version').get()?.user_version ?? 0);
 }
 
-export function migrate(db: DatabaseSync, migrations: readonly string[] = MIGRATIONS): void {
+export function migrate(db: DatabaseSync, migrations: readonly Migration[] = MIGRATIONS): void {
   const from = schemaVersion(db);
   if (from > migrations.length) {
     throw new Error('This data was created by a newer version of the app. Please update the app to open it.');
   }
   for (let i = from; i < migrations.length; i++) {
     transaction(db, () => {
-      db.exec(migrations[i]!);
+      const step = migrations[i]!;
+      if (typeof step === 'string') db.exec(step);
+      else step(db);
       db.exec(`PRAGMA user_version = ${i + 1}`);
     });
   }

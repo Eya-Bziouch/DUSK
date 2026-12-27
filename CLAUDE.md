@@ -19,7 +19,10 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
   running session, sleep detection and recovery.
 - `electron/native/MediaHelper.cs`: reads and controls the Spotify desktop app. Built with the C# 5 compiler that
   ships with Windows, so no Visual Studio is needed. Not shown in the interface yet (phase 3).
+- `electron/export.ts`: plans and writes the Markdown export. `shared/markdown.ts` converts one note.
+- `shared/note.ts`: the note template and the "still unclear" rules, which depend on the heading text `UNCLEAR_HEADING`.
 - `src/`: React interface. `state/app.ts` is the only store. Colours are CSS variables in `styles.css`.
+  `editor/` is the TipTap editor, shared by the note step after Stop and the Notes page.
 - `tests/`: Vitest.
 
 ## Conventions
@@ -27,7 +30,9 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 - The main process owns the timer and the data. The interface calls `window.dusk.*` and never keeps its own count.
 - To add an API call: add it to `Api` and `API_METHODS` in `shared/api.ts`, then to `api` in `electron/main.ts`.
 - Durations always come from timestamps (`segments`), never from counting ticks.
-- Never edit a shipped migration. Append a new one.
+- Never edit a shipped migration. Append a new one. The app copies the database before upgrading it.
+- Any change to a note's text, tags, topic or subject name must call `reindex`, or search goes stale.
+- Note images live in the `images` table and are served at `dusk://image/<hash>`. Remote images are dropped on paste.
 - Deleting sets `deleted_at`, so undo works. Always ask first.
 - Gold (`primary`) is only for the running timer, the main button and today's date. `selected` is a fill, never text.
   In the light theme, don't put `success` text on `raised`.
@@ -42,7 +47,7 @@ Set `DUSK_DATA_DIR` to use another folder, for example in tests.
 ## Phases
 
 1. Core loop (done)
-2. Notes: tree, search, tags, "Still unclear", Markdown export
+2. Notes: tree, search, tags, "Still unclear", Markdown export (done)
 3. Sound panel: Spotify with floating pop-out, ambient sounds, YouTube
 4. Pomodoro (one run is one session, breaks not counted), countdown, tasks, calendar (weeks start on Monday), scratchpad
 5. Analytics and habits

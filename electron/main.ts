@@ -1,13 +1,14 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, powerMonitor, protocol, session, shell } from 'electron';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { API_METHODS, type Api, type ApiMethod } from '../shared/api';
 import { APP_ID, APP_NAME } from '../shared/app';
-import type { NoteInput } from '../shared/types';
-import { migrate } from './db/migrations';
+import type { ExportScope, NoteInput } from '../shared/types';
+import { migrate, MIGRATIONS, schemaVersion } from './db/migrations';
 import { Store } from './db/store';
+import { conflicts, planExport, writeExport } from './export';
 import { selfTest } from './selftest';
 import { TICK_MS, Timer } from './timer';
 import { identifyToYouTube } from './youtube';
@@ -21,7 +22,7 @@ const helperPath = app.isPackaged
 const CSP = [
   "default-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: dusk://image",
   "font-src 'self' data:",
   'frame-src https://www.youtube.com https://www.youtube-nocookie.com',
   "object-src 'none'",
@@ -42,9 +43,18 @@ protocol.registerSchemesAsPrivileged([
 let window: BrowserWindow | null = null;
 let closing = false;
 
-function serveUi(): void {
+/** Serves the interface at dusk://app/ and note images at dusk://image/. */
+function serve(store: Store | null): void {
   protocol.handle('dusk', async (request) => {
-    const path = decodeURIComponent(new URL(request.url).pathname);
+    const url = new URL(request.url);
+    const path = decodeURIComponent(url.pathname);
+    if (url.host === 'image') {
+      const image = store?.getImage(path.slice(1));
+      if (!image) return new Response('Not found', { status: 404 });
+      return new Response(Buffer.from(image.data), {
+        headers: { 'Content-Type': image.mime, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'max-age=31536000' },
+      });
+    }
     const file = resolve(uiRoot, `.${path === '/' ? '/index.html' : path}`);
     if (!file.startsWith(uiRoot + sep)) return new Response('Not found', { status: 404 });
     const response = await net.fetch(pathToFileURL(file).toString());
@@ -102,6 +112,40 @@ function createWindow(timer: Timer): BrowserWindow {
   return win;
 }
 
+async function exportNotes(store: Store, scope: ExportScope): Promise<number | null> {
+  if (!window) return null;
+  const picked = await dialog.showOpenDialog(window, {
+    title: 'Choose a folder for the Markdown files',
+    buttonLabel: 'Export here',
+    properties: ['openDirectory', 'createDirectory'],
+  });
+  const folder = picked.filePaths[0];
+  if (picked.canceled || !folder) return null;
+
+  const all = store.allNotes();
+  const wanted = all.filter((n) => scope.kind === 'all' || scope.id === (scope.kind === 'note' ? n.id : n.subjectId));
+  const files = planExport(all, (n) => wanted.includes(n), (id) => store.getImage(id));
+  const changed = conflicts(folder, files);
+  if (changed.length > 0) {
+    const { response } = await dialog.showMessageBox(window, {
+      type: 'question',
+      title: APP_NAME,
+      message: changed.length === 1 ? 'Replace 1 file?' : `Replace ${changed.length} files?`,
+      detail: `These files already exist in this folder with different content:\n\n${changed
+        .slice(0, 8)
+        .map((f) => f.path)
+        .join('\n')}${changed.length > 8 ? '\n…' : ''}`,
+      buttons: ['Cancel', 'Replace'],
+      defaultId: 1,
+      cancelId: 0,
+      noLink: true,
+    });
+    if (response !== 1) return null;
+  }
+  writeExport(folder, files);
+  return wanted.length;
+}
+
 function connect(store: Store, timer: Timer): void {
   const api: Api = {
     getTimer: () => timer.state(),
@@ -119,16 +163,26 @@ function connect(store: Store, timer: Timer): void {
     listSessions: (limit) => store.listSessions(limit),
     deleteSession: (id) => store.deleteSession(id),
     restoreSession: (id) => store.restoreSession(id),
+    listNotes: () => store.listNotes(),
+    getNote: (id) => store.getNote(id),
     getNoteForSession: (id) => store.getNoteForSession(id),
+    createNote: (subjectId, topic) => store.createNote(subjectId, topic),
     saveNote: (input) => store.saveNote(input),
     deleteNote: (id) => store.deleteNote(id),
     restoreNote: (id) => store.restoreNote(id),
+    setPinned: (id, pinned) => store.setPinned(id, pinned),
+    setTags: (id, tags) => store.setTags(id, tags),
+    searchNotes: (query) => store.searchNotes(query),
+    listUnclear: () => store.listUnclear(),
+    resolveUnclear: (item, resolved) => store.resolveUnclear(item, resolved),
+    saveImage: (mime, data) => store.saveImage(mime, data),
+    exportNotes: (scope) => exportNotes(store, scope),
   };
 
-  ipcMain.handle('api', (_event, name: ApiMethod, args: unknown[]) => {
+  ipcMain.handle('api', async (_event, name: ApiMethod, args: unknown[]) => {
     if (!API_METHODS.includes(name)) return { ok: false, message: 'Unknown request.' };
     try {
-      return { ok: true, value: (api[name] as (...a: unknown[]) => unknown)(...args) };
+      return { ok: true, value: await (api[name] as (...a: unknown[]) => unknown)(...args) };
     } catch (error) {
       return { ok: false, message: error instanceof Error ? error.message : String(error) };
     }
@@ -144,13 +198,23 @@ function connect(store: Store, timer: Timer): void {
   });
 }
 
+/** Keeps a copy of the data as it was before a new version of the app changes its structure. */
+function backUpBeforeUpgrade(db: DatabaseSync): void {
+  const version = schemaVersion(db);
+  if (version === 0 || version >= MIGRATIONS.length) return;
+  const copy = join(dataDir, `dusk-before-upgrade-v${version}.db`);
+  if (!existsSync(copy)) db.prepare('VACUUM INTO ?').run(copy);
+}
+
 function start(): void {
   mkdirSync(dataDir, { recursive: true });
   const db = new DatabaseSync(join(dataDir, 'dusk.db'));
   db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;');
+  backUpBeforeUpgrade(db);
   migrate(db);
   const store = new Store(db);
   const timer = new Timer(store);
+  serve(store);
   connect(store, timer);
 
   const tick = () => {
@@ -178,9 +242,9 @@ if (!selfTestFile && !app.requestSingleInstanceLock()) {
   });
   void app.whenReady().then(async () => {
     if (!devUrl) Menu.setApplicationMenu(null);
-    serveUi();
     identifyToYouTube(session.defaultSession);
     if (selfTestFile) {
+      serve(null);
       await selfTest(selfTestFile, helperPath, app.commandLine.hasSwitch('self-test-controls'));
       app.quit();
       return;

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
-import type { Session, Subject, SubjectInput, TimerState } from '../../shared/types';
+import type { ExportScope, NoteSummary, Session, Subject, SubjectInput, TimerState } from '../../shared/types';
 
-export type Page = 'study' | 'settings';
+export type Page = 'study' | 'notes' | 'settings';
 
 const PAGE_SIZE = 50;
 
@@ -21,6 +21,10 @@ interface AppState {
   hasMore: boolean;
   limit: number;
   lastSubjectId: number | null;
+  notes: NoteSummary[];
+  /** What the Notes page shows on the right. */
+  notesView: 'note' | 'unclear';
+  openNoteId: number | null;
   /** The finished session whose note is open. */
   noteFor: Session | null;
   /** A very short session waiting for "Keep or discard?". */
@@ -42,6 +46,13 @@ interface AppState {
   closeNote(): Promise<void>;
   deleteSession(session: Session): Promise<void>;
   deleteNote(noteId: number): Promise<void>;
+  refreshNotes(): Promise<void>;
+  openNoteById(id: number | null): void;
+  showUnclear(): void;
+  createNote(subjectId: number, topic: string): Promise<boolean>;
+  setPinned(id: number, pinned: boolean): Promise<void>;
+  setTags(id: number, tags: string[]): Promise<void>;
+  exportNotes(scope: ExportScope): Promise<void>;
   saveSubject(id: number | null, input: SubjectInput): Promise<Subject>;
   notify(message: string, options?: Pick<Toast, 'error' | 'undo'>): void;
   dismissToast(): void;
@@ -70,6 +81,9 @@ export const useApp = create<AppState>((set, get) => {
     hasMore: false,
     limit: PAGE_SIZE,
     lastSubjectId: null,
+    notes: [],
+    notesView: 'note',
+    openNoteId: null,
     noteFor: null,
     shortSession: null,
     toast: null,
@@ -82,12 +96,13 @@ export const useApp = create<AppState>((set, get) => {
       });
     },
     refresh: async () => {
-      const [subjects, page, lastSubjectId] = await Promise.all([
+      const [subjects, page, lastSubjectId, notes] = await Promise.all([
         window.dusk.listSubjects(),
         window.dusk.listSessions(get().limit),
         window.dusk.getLastSubjectId(),
+        window.dusk.listNotes(),
       ]);
-      set({ subjects, sessions: page.sessions, hasMore: page.hasMore, lastSubjectId });
+      set({ notes, subjects, sessions: page.sessions, hasMore: page.hasMore, lastSubjectId });
     },
     showOlder: async () => {
       set({ limit: get().limit + PAGE_SIZE });
@@ -144,6 +159,7 @@ export const useApp = create<AppState>((set, get) => {
     deleteNote: async (noteId) => {
       await guard(async () => {
         await window.dusk.deleteNote(noteId);
+        if (get().openNoteId === noteId) set({ openNoteId: null });
         await get().closeNote();
         get().notify('Note deleted', {
           undo: async () => {
@@ -151,6 +167,35 @@ export const useApp = create<AppState>((set, get) => {
             await get().refresh();
           },
         });
+      });
+    },
+    refreshNotes: async () => {
+      await guard(async () => set({ notes: await window.dusk.listNotes() }));
+    },
+    openNoteById: (id) => set({ openNoteId: id, notesView: 'note' }),
+    showUnclear: () => set({ notesView: 'unclear' }),
+    createNote: (subjectId, topic) =>
+      guard(async () => {
+        const note = await window.dusk.createNote(subjectId, topic);
+        await get().refresh();
+        get().openNoteById(note.id);
+      }),
+    setPinned: async (id, pinned) => {
+      await guard(async () => {
+        await window.dusk.setPinned(id, pinned);
+        await get().refreshNotes();
+      });
+    },
+    setTags: async (id, tags) => {
+      await guard(async () => {
+        await window.dusk.setTags(id, tags);
+        await get().refreshNotes();
+      });
+    },
+    exportNotes: async (scope) => {
+      await guard(async () => {
+        const count = await window.dusk.exportNotes(scope);
+        if (count !== null) get().notify(count === 1 ? '1 note exported' : `${count} notes exported`);
       });
     },
     saveSubject: async (id, input) => {

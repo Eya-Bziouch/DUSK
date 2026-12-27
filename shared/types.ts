@@ -34,16 +34,43 @@ export interface Session {
   noteId: number | null;
 }
 
-export interface Note {
+export interface NoteSummary {
   id: number;
   sessionId: number | null;
   subjectId: number;
+  subjectName: string;
+  subjectColor: string;
   topicId: number;
+  topicName: string;
+  /** When the session started, or when a note without a session was created. */
+  date: number;
+  durationMs: number | null;
+  preview: string;
+  pinned: boolean;
+  tags: string[];
+}
+
+export interface Note extends NoteSummary {
   /** TipTap document, serialised as JSON. */
   content: string;
-  createdAt: number;
-  updatedAt: number;
 }
+
+export interface SearchHit {
+  noteId: number;
+  /** Matched words sit between SEARCH_MARK.start and SEARCH_MARK.end. */
+  snippet: string;
+}
+
+export const SEARCH_MARK = { start: '\u0001', end: '\u0002' } as const;
+
+export interface UnclearItem {
+  noteId: number;
+  path: number[];
+  text: string;
+  resolved: boolean;
+}
+
+export type ExportScope = { kind: 'all' } | { kind: 'subject' | 'note'; id: number };
 
 export interface Gap {
   from: number;
@@ -65,11 +92,8 @@ export interface SubjectInput {
   archived: boolean;
 }
 
-export interface NoteInput {
-  sessionId: number;
-  content: string;
-  text: string;
-}
+/** Autosave of an existing note, or the first save of a session's note. */
+export type NoteInput = { content: string } & ({ noteId: number } | { sessionId: number });
 
 export interface SessionPage {
   sessions: Session[];

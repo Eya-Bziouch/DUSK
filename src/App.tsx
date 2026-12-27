@@ -1,15 +1,17 @@
-import { BookOpen, Settings as SettingsIcon } from 'lucide-react';
+import { BookOpen, NotebookText, Settings as SettingsIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import { APP_NAME } from '../shared/app';
-import { NoteScreen } from './components/NoteEditor';
+import { NoteScreen } from './components/NoteScreen';
 import { SessionDialogs } from './components/SessionDialogs';
 import { Toast } from './components/Toast';
+import { Notes } from './pages/Notes';
 import { Settings } from './pages/Settings';
 import { Study } from './pages/Study';
 import { useApp, type Page } from './state/app';
 
 const PAGES: { id: Page; label: string; icon: typeof BookOpen }[] = [
   { id: 'study', label: 'Study', icon: BookOpen },
+  { id: 'notes', label: 'Notes', icon: NotebookText },
   { id: 'settings', label: 'Settings', icon: SettingsIcon },
 ];
 
@@ -66,7 +68,7 @@ export function App() {
         </nav>
       </header>
       <main className="min-h-0 flex-1 px-7 pb-7">
-        {ready && (noteFor ? <NoteScreen key={noteFor.id} session={noteFor} /> : page === 'study' ? <Study /> : <Settings />)}
+        {ready && (noteFor ? <NoteScreen key={noteFor.id} session={noteFor} /> : page === 'study' ? <Study /> : page === 'notes' ? <Notes /> : <Settings />)}
       </main>
       <SessionDialogs />
       <Toast />
