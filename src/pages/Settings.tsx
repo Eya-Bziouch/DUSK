@@ -1,10 +1,24 @@
 import { Archive, ArchiveRestore, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
-import type { Subject } from '../../shared/types';
+import { APP_NAME } from '../../shared/app';
+import { LIMITS } from '../../shared/timer';
+import { THEMES, type Subject, type Theme } from '../../shared/types';
 import { SubjectForm } from '../components/SubjectForm';
 import { Button, Dialog, Dot, IconButton } from '../components/ui';
+import { PAGES } from '../lib/pages';
+import { Backup } from '../settings/Backup';
+import { MinutesRow, Row, Section, Switch } from '../settings/parts';
 import { useSound } from '../sound/store';
 import { messageOf, useApp } from '../state/app';
+
+const THEME_LABELS: Record<Theme, string> = { dark: 'Dark', light: 'Light', system: 'Same as Windows' };
+
+const SHORTCUTS: [string, string][] = [
+  ['Pause or resume the timer', 'Space'],
+  ['Stop and write the note', 'Ctrl+Enter'],
+  ['Search everything', 'Ctrl+K'],
+  ...PAGES.map((p): [string, string] => [`Open ${p.label}`, p.keys]),
+];
 
 export function Settings() {
   const subjects = useApp((s) => s.subjects);
@@ -43,31 +57,41 @@ export function Settings() {
           </li>
         ))}
       </ul>
-      <h2 className="mt-10 mb-4 font-serif text-3xl">Sound</h2>
-      <label className="mb-2 flex cursor-pointer items-center gap-4 rounded-2xl bg-card px-5 py-4">
-        <span className="flex-1">
-          <span className="block font-medium">Play a sound when a timer ends</span>
-          <span className="text-sm text-muted">For a focus, a break and a countdown.</span>
-        </span>
-        <input
-          type="checkbox"
-          className="size-5 accent-(--accent)"
-          checked={settings.chime}
-          onChange={(e) => void changeSettings({ chime: e.target.checked })}
+      <Section title="Appearance">
+        <Row title="Theme">
+          <select
+            aria-label="Theme"
+            className="h-10 rounded-xl border border-raised bg-bg px-3"
+            value={settings.theme}
+            onChange={(e) => void changeSettings({ theme: e.target.value as Theme })}
+          >
+            {THEMES.map((t) => <option key={t} value={t}>{THEME_LABELS[t]}</option>)}
+          </select>
+        </Row>
+      </Section>
+      <Section title="Timer">
+        <MinutesRow title="Focus" value={settings.focusMinutes} limits={LIMITS.focus} onSave={(focusMinutes) => void changeSettings({ focusMinutes })} />
+        <MinutesRow title="Break" value={settings.breakMinutes} limits={LIMITS.break} onSave={(breakMinutes) => void changeSettings({ breakMinutes })} />
+        <MinutesRow title="Countdown" value={settings.countdownMinutes} limits={LIMITS.countdown} onSave={(countdownMinutes) => void changeSettings({ countdownMinutes })} />
+        <Switch
+          title="Show a Windows notification when a timer ends"
+          detail={`Only while ${APP_NAME} is not the window in front.`}
+          checked={settings.notifications}
+          onChange={(notifications) => void changeSettings({ notifications })}
         />
-      </label>
-      <label className="flex cursor-pointer items-center gap-4 rounded-2xl bg-card px-5 py-4">
-        <span className="flex-1">
-          <span className="block font-medium">Pause Spotify when a video starts</span>
-          <span className="text-sm text-muted">Otherwise both play together.</span>
-        </span>
-        <input
-          type="checkbox"
-          className="size-5 accent-(--accent)"
-          checked={settings.pauseSpotifyForVideo}
-          onChange={(e) => void changeSettings({ pauseSpotifyForVideo: e.target.checked })}
-        />
-      </label>
+      </Section>
+      <Section title="Sound">
+        <Switch title="Play a sound when a timer ends" detail="For a focus, a break and a countdown." checked={settings.chime} onChange={(chime) => void changeSettings({ chime })} />
+        <Switch title="Pause Spotify when a video starts" detail="Otherwise both play together." checked={settings.pauseSpotifyForVideo} onChange={(pauseSpotifyForVideo) => void changeSettings({ pauseSpotifyForVideo })} />
+      </Section>
+      <Backup />
+      <Section title="Keyboard shortcuts">
+        <dl className="grid gap-2.5 rounded-2xl bg-card px-5 py-4">
+          {SHORTCUTS.map(([what, keys]) => (
+            <div key={keys} className="flex justify-between gap-4"><dt>{what}</dt><dd className="text-muted">{keys}</dd></div>
+          ))}
+        </dl>
+      </Section>
       {editing && (
         <Dialog title={editing === 'new' ? 'New subject' : 'Edit subject'} actions={null} onCancel={() => setEditing(null)}>
           <div className="pt-3 text-text">

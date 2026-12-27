@@ -10,6 +10,8 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 | `npm run dev` | Runs the app with hot reload for `src/`. Restart it after changing `electron/` |
 | `npm run typecheck`, `npm run lint`, `npm test` | Checks. All three must pass before a commit |
 | `npm run pack` | Builds `release/win-unpacked/Dusk.exe` |
+| `npm run installer` | Also builds `release/Dusk-Setup-<version>.exe`. Fails if the project path is too long (about 165 characters): map it to a drive with `subst` first |
+| `node scripts/make-icon.mjs` | Redraws `build/icon.ico` |
 | `release\win-unpacked\Dusk.exe --self-test=C:\path\out.json` | Checks SQLite, Spotify and YouTube in the packaged app. Add `--self-test-controls` to also toggle Spotify playback (audible) |
 
 ## Structure
@@ -23,12 +25,16 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 - `shared/links.ts`: reads YouTube and Spotify links. `electron/lookup.ts` asks those sites for a public title.
 - `electron/export.ts`: plans and writes the Markdown export. `shared/markdown.ts` converts one note.
 - `shared/note.ts`: the note template and the "still unclear" rules, which depend on the heading text `UNCLEAR_HEADING`.
+- `electron/tray.ts`: tray icon, tooltip and menu. `electron/backup.ts`: backup and restore. A confirmed backup waits as
+  `dusk-restore.db` and replaces the data at the next start, before the database opens.
 - `src/`: React interface. `state/app.ts` is the main store. Colours are CSS variables in `styles.css`.
   `editor/` is the TipTap editor, shared by the note step after Stop and the Notes page.
 - `src/home/`: the Study page around the timer: calendar, chosen day, tasks panel, scratchpad. `src/tasks/`: shared task parts.
   `pages/Tasks.tsx` is the board. `editor/useAutosave.ts` saves notes and the scratchpad.
 - `shared/stats.ts`: every statistic (totals, comparisons, streaks), as pure functions over `getStudyTime()`.
   `src/analytics/` draws them, with Recharts for the bar charts. `pages/Analytics.tsx` loads on first use.
+- `lib/pages.ts` lists the pages and their shortcuts, `lib/useShortcuts.ts` handles the keys, `components/SearchDialog.tsx`
+  searches everything. `src/settings/` holds the parts of the Settings page.
 - `src/sound/`: bottom sound bar, its three tabs, floating windows, and its own store (`store.ts`).
 - `public/ambient-worklet.js`: generates rain, brown noise, waves and wind live, without loops. `tests/ambient.test.ts` measures it.
 - `tests/`: Vitest.
@@ -47,6 +53,8 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 - Deleting sets `deleted_at`, so undo works. Always ask first.
 - Gold (`primary`) is only for the running timer, the main button and today's date. `selected` is a fill, never text.
   In the light theme, don't put `success` text on `raised`.
+- The theme is `nativeTheme.themeSource`, set from the settings. The CSS only uses `prefers-color-scheme`.
+- Closing the window during a session hides it. Only `quit` in `electron/main.ts` leaves with a session open.
 - The video player must stay visible and at least 200 by 200 pixels (YouTube's rules), so minimising shrinks it.
 - Don't remount `PlayerWindows` on page change: moving the iframe reloads the video.
 - Statistics compare with the previous period up to the same moment. A streak stays alive until today is over.
@@ -67,4 +75,4 @@ Set `DUSK_DATA_DIR` to use another folder, for example in tests.
 3. Sound panel: Spotify with floating pop-out, ambient sounds, YouTube (done)
 4. Pomodoro (one run is one session, breaks not counted), countdown, tasks, calendar (weeks start on Monday), scratchpad (done)
 5. Analytics and habits (done)
-6. Tray, notifications, shortcuts, backup and restore, light theme, installer, README
+6. Tray, notifications, shortcuts, search, backup and restore, light theme, installer, README (done)

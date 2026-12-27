@@ -1,57 +1,31 @@
-import { BookOpen, ChartColumn, ListTodo, Repeat, NotebookText, Settings as SettingsIcon } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { lazy, Suspense, useEffect } from 'react';
 import { APP_NAME } from '../shared/app';
 import { formatClock, formatRemaining } from '../shared/time';
 import { phaseOf } from '../shared/timer';
 import type { TimerEnd } from '../shared/types';
+import { SearchDialog } from './components/SearchDialog';
 import { NoteScreen } from './components/NoteScreen';
 import { PlayerWindows } from './sound/PlayerWindows';
 import { SoundBar } from './sound/SoundBar';
 import { useSound } from './sound/store';
 import { SessionDialogs } from './components/SessionDialogs';
 import { Toast } from './components/Toast';
+import { IconButton } from './components/ui';
 import { chime } from './lib/chime';
+import { PAGES } from './lib/pages';
 import { useNow } from './lib/useNow';
+import { useShortcuts } from './lib/useShortcuts';
 import { Notes } from './pages/Notes';
 import { Habits } from './pages/Habits';
 import { Settings } from './pages/Settings';
 import { Study } from './pages/Study';
 import { Tasks } from './pages/Tasks';
-import { useApp, type Page } from './state/app';
+import { useApp } from './state/app';
+import { TaskDialog } from './tasks/TaskDialog';
 
 /** Loaded on first use, because the chart library is large. */
 const Analytics = lazy(() => import('./pages/Analytics').then((m) => ({ default: m.Analytics })));
-
-const PAGES: { id: Page; label: string; icon: typeof BookOpen }[] = [
-  { id: 'study', label: 'Study', icon: BookOpen },
-  { id: 'tasks', label: 'Tasks', icon: ListTodo },
-  { id: 'notes', label: 'Notes', icon: NotebookText },
-  { id: 'analytics', label: 'Analytics', icon: ChartColumn },
-  { id: 'habits', label: 'Habits', icon: Repeat },
-  { id: 'settings', label: 'Settings', icon: SettingsIcon },
-];
-
-/** Space must keep working normally on anything that can be typed in or pressed. */
-const INTERACTIVE = 'input, textarea, select, button, a, summary, dialog, [contenteditable="true"]';
-
-function useShortcuts() {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const { timer, noteFor, shortSession, togglePause, stop } = useApp.getState();
-      if (!timer.active || timer.needsRecovery || timer.gap || noteFor || shortSession || e.repeat) return;
-      if (document.querySelector('dialog[open]')) return;
-      if (e.ctrlKey && e.key === 'Enter') {
-        e.preventDefault();
-        void stop();
-      } else if (e.code === 'Space' && !e.ctrlKey && !e.altKey && !(e.target as Element).closest(INTERACTIVE)) {
-        e.preventDefault();
-        void togglePause();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-}
 
 const END_MESSAGES: Record<TimerEnd, string> = {
   focus: 'Focus done. Time for a break.',
@@ -62,6 +36,12 @@ const END_MESSAGES: Record<TimerEnd, string> = {
 function announce(end: TimerEnd): void {
   useApp.getState().notify(END_MESSAGES[end]);
   if (useSound.getState().settings.chime) chime(end !== 'break');
+}
+
+/** The tray asks for this. The questions about an interrupted session come first. */
+function stopFromTray(): void {
+  const { timer, stop } = useApp.getState();
+  if (timer.active && !timer.needsRecovery && !timer.gap) void stop();
 }
 
 /** The running timer, visible from every other page. */
@@ -75,7 +55,7 @@ function MiniClock() {
       type="button"
       title="Back to the timer"
       onClick={() => useApp.getState().setPage('study')}
-      className="ml-auto flex h-9 min-w-0 items-center gap-3 rounded-lg px-3 transition hover:bg-card"
+      className="flex h-9 min-w-0 items-center gap-3 rounded-lg px-3 transition hover:bg-card"
     >
       <span className="truncate text-muted">{label || active.topicName}</span>
       <span className={`digits font-semibold ${active.status === 'running' ? 'text-primary' : 'text-muted'}`}>
@@ -86,16 +66,18 @@ function MiniClock() {
 }
 
 export function App() {
-  const { ready, page, noteFor } = useApp();
+  const { ready, page, noteFor, searching, editingTask } = useApp();
   const hasSession = useApp((s) => s.timer.active !== null);
-  const { load, setTimer, setPage } = useApp.getState();
+  const { load, setTimer, setPage, setSearching, editTask } = useApp.getState();
   useEffect(() => {
     void useSound.getState().load().then(load);
     const stopEnds = window.dusk.onTimerEnd(announce);
+    const stopRequests = window.dusk.onStopRequest(stopFromTray);
     const stopTimer = window.dusk.onTimerChange(setTimer);
     const stopSpotify = window.dusk.onSpotifyChange((spotify) => useSound.setState({ spotify }));
     return () => {
       stopEnds();
+      stopRequests();
       stopTimer();
       stopSpotify();
     };
@@ -107,11 +89,12 @@ export function App() {
       <header className="flex items-center gap-8 px-7 pt-5 pb-4">
         <span className="font-serif text-2xl">{APP_NAME}</span>
         <nav className="flex gap-1">
-          {PAGES.map(({ id, label, icon: Icon }) => (
+          {PAGES.map(({ id, label, icon: Icon, keys }) => (
             <button
               key={id}
               type="button"
               disabled={noteFor !== null}
+              title={keys}
               aria-current={page === id ? 'page' : undefined}
               onClick={() => setPage(id)}
               className={`flex h-9 items-center gap-2 rounded-lg px-3.5 font-medium transition disabled:opacity-40 ${
@@ -122,7 +105,10 @@ export function App() {
             </button>
           ))}
         </nav>
-        {hasSession && page !== 'study' && <MiniClock />}
+        <div className="ml-auto flex min-w-0 items-center gap-1">
+          {hasSession && page !== 'study' && <MiniClock />}
+          <IconButton label="Search everything (Ctrl+K)" disabled={noteFor !== null} className="disabled:opacity-40" onClick={() => setSearching(true)}><Search size={18} /></IconButton>
+        </div>
       </header>
       <main className="min-h-0 flex-1 px-7 pb-5">
         {ready &&
@@ -142,6 +128,8 @@ export function App() {
       <SoundBar />
       <PlayerWindows />
       <SessionDialogs />
+      {searching && <SearchDialog onClose={() => setSearching(false)} />}
+      {editingTask && <TaskDialog task={editingTask} onClose={() => editTask(null)} />}
       <Toast />
     </div>
   );

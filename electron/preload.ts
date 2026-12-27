@@ -25,6 +25,7 @@ const bridge = {
   ...methods,
   saveNoteNow: (input: NoteInput) => void ipcRenderer.sendSync('save-note-now', input),
   saveScratchpadNow: (content: string) => void ipcRenderer.sendSync('save-scratchpad-now', content),
+  onStopRequest: (listener: () => void) => subscribe('stop-request', listener),
   onTimerEnd: (listener: (end: TimerEnd) => void) => subscribe('timer-end', listener),
   onTimerChange: (listener: (state: TimerState) => void) => subscribe('timer', listener),
   onSpotifyChange: (listener: (state: SpotifyState) => void) => subscribe('spotify', listener),

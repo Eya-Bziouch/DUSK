@@ -1,4 +1,5 @@
 import type {
+  BackupInfo,
   ExportScope,
   Habit,
   Mix,
@@ -87,6 +88,18 @@ export interface Api {
   /** Asks for a folder. Returns the number of notes written, or null when cancelled. */
   exportNotes(scope: ExportScope): Promise<number | null>;
 
+  /** Finished sessions whose topic or subject contains every word, newest first. */
+  searchSessions(query: string): Session[];
+
+  /** Asks where to save. Returns the file name, or null when cancelled. */
+  backUp(): Promise<string | null>;
+  /** Asks for a backup and checks it. Returns null when cancelled. */
+  chooseBackup(): Promise<BackupInfo | null>;
+  /** Forgets the chosen backup. */
+  discardBackup(): void;
+  /** Replaces all data with the chosen backup and restarts the app. */
+  restoreBackup(): void;
+
   getSettings(): Settings;
   changeSettings(changes: Partial<Settings>): Settings;
 
@@ -161,6 +174,11 @@ export const API_METHODS: readonly ApiMethod[] = [
   'resolveUnclear',
   'saveImage',
   'exportNotes',
+  'searchSessions',
+  'backUp',
+  'chooseBackup',
+  'discardBackup',
+  'restoreBackup',
   'getSettings',
   'changeSettings',
   'getSpotify',
@@ -187,6 +205,8 @@ export type Bridge = {
   /** Blocks until the note is on disk. Only for the moment the window is closing. */
   saveNoteNow(input: NoteInput): void;
   saveScratchpadNow(content: string): void;
+  /** Stop was chosen in the tray menu. */
+  onStopRequest(listener: () => void): () => void;
   onTimerEnd(listener: (end: TimerEnd) => void): () => void;
   onTimerChange(listener: (state: TimerState) => void): () => void;
   onSpotifyChange(listener: (state: SpotifyState) => void): () => void;

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { IMAGE_URL, NOTE_TEMPLATE, plainText, previewOf, setResolved, unclearEntries, type DocNode } from '../../shared/note';
+import { matches } from '../../shared/search';
 import { cutGap, dayKey, dayStart, elapsed } from '../../shared/time';
 import { checkMinutes, LIMITS } from '../../shared/timer';
 import type { VideoLink } from '../../shared/links';
@@ -244,6 +245,23 @@ export class Store {
          AND s.started_at < ? AND s.ended_at >= ? ORDER BY s.started_at DESC, s.id DESC`,
       )
       .all(to, from)
+      .map((r) => this.toSession(r));
+  }
+
+  /** Finished sessions whose topic or subject contains every word, newest first. */
+  searchSessions(query: string): Session[] {
+    if (!query.trim()) return [];
+    const topics = this.db
+      .prepare('SELECT t.id, t.name, s.name AS subject FROM topics t JOIN subjects s ON s.id = t.subject_id')
+      .all()
+      .filter((r) => matches(`${String(r.subject)} ${String(r.name)}`, query))
+      .map((r) => Number(r.id));
+    return this.db
+      .prepare(
+        `SELECT ${SESSION_COLUMNS} WHERE s.status = 'finished' AND s.deleted_at IS NULL
+         AND s.topic_id IN (SELECT value FROM json_each(?)) ORDER BY s.started_at DESC LIMIT 20`,
+      )
+      .all(JSON.stringify(topics))
       .map((r) => this.toSession(r));
   }
 

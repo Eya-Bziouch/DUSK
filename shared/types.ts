@@ -183,7 +183,15 @@ export interface Preset {
   mix: Mix;
 }
 
+export const THEMES = ['dark', 'light', 'system'] as const;
+export type Theme = (typeof THEMES)[number];
+
 export interface Settings {
+  theme: Theme;
+  /** Windows notifications when a timer ends while the app is not in front. */
+  notifications: boolean;
+  /** Whether closing to the tray was explained once. */
+  trayExplained: boolean;
   /** Offered when starting the next session. */
   timerKind: TimerKind;
   focusMinutes: number;
@@ -196,6 +204,9 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  theme: 'dark',
+  notifications: true,
+  trayExplained: false,
   timerKind: 'stopwatch',
   focusMinutes: 50,
   breakMinutes: 10,
@@ -204,6 +215,13 @@ export const DEFAULT_SETTINGS: Settings = {
   pauseSpotifyForVideo: false,
   ambientVolumes: { rain: 0.6, brown: 0.5, waves: 0.6, wind: 0.5 },
 };
+
+/** What a chosen backup contains. */
+export interface BackupInfo {
+  sessions: number;
+  notes: number;
+  lastSession: number | null;
+}
 
 export type ExportScope = { kind: 'all' } | { kind: 'subject' | 'note'; id: number };
 

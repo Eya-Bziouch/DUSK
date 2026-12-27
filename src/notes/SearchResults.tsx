@@ -3,7 +3,7 @@ import { SEARCH_MARK } from '../../shared/types';
 import { Dot } from '../components/ui';
 import { shortDate } from '../lib/dates';
 
-function Snippet({ text }: { text: string }) {
+export function Snippet({ text }: { text: string }) {
   return text.split(SEARCH_MARK.start).map((part, i) => {
     const [hit, rest] = i === 0 ? ['', part] : (part.split(SEARCH_MARK.end) as [string, string]);
     return (

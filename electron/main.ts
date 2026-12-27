@@ -1,12 +1,27 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, powerMonitor, protocol, session, shell } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  nativeTheme,
+  net,
+  Notification,
+  powerMonitor,
+  protocol,
+  session,
+  shell,
+} from 'electron';
 import { existsSync, mkdirSync } from 'node:fs';
-import { join, resolve, sep } from 'node:path';
+import { basename, join, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { API_METHODS, type Api, type ApiMethod } from '../shared/api';
 import { APP_ID, APP_NAME } from '../shared/app';
 import { parseSpotify, parseYouTube, spotifyPage, videoPage } from '../shared/links';
-import type { ExportScope, NoteInput } from '../shared/types';
+import { dayKey } from '../shared/time';
+import type { ExportScope, NoteInput, TimerEnd } from '../shared/types';
+import { applyRestore, confirmRestore, DATABASE, discardBackup, examineBackup, writeBackup } from './backup';
 import { migrate, MIGRATIONS, schemaVersion } from './db/migrations';
 import { Store } from './db/store';
 import { conflicts, planExport, writeExport } from './export';
@@ -14,6 +29,7 @@ import { lookUpTitle } from './lookup';
 import { selfTest } from './selftest';
 import { Spotify } from './spotify';
 import { TICK_MS, Timer } from './timer';
+import { AppTray } from './tray';
 import { identifyToYouTube } from './youtube';
 
 const devUrl = app.isPackaged ? undefined : process.env.DUSK_DEV_URL;
@@ -21,6 +37,8 @@ const uiRoot = join(__dirname, '../ui');
 const helperPath = app.isPackaged
   ? join(process.resourcesPath, 'helper', 'media-helper.exe')
   : join(__dirname, '../helper/media-helper.exe');
+
+const iconPath = app.isPackaged ? join(process.resourcesPath, 'icon.ico') : join(__dirname, '../../build/icon.ico');
 
 const CSP = [
   "default-src 'self'",
@@ -44,7 +62,36 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 let window: BrowserWindow | null = null;
+/** Set once the app is really leaving, so closing the window no longer hides it. */
 let closing = false;
+let alarm: NodeJS.Timeout | undefined;
+
+const background = () => (nativeTheme.shouldUseDarkColors ? '#1C1628' : '#FBF7EE');
+
+function showWindow(): void {
+  if (!window || window.isDestroyed()) return;
+  if (window.isMinimized()) window.restore();
+  window.show();
+  window.focus();
+}
+
+/** Silent, because the app has its own sound. */
+function notify(title: string, body: string): void {
+  if (!Notification.isSupported()) return;
+  const notification = new Notification({ title, body, silent: true, icon: iconPath });
+  notifications.add(notification);
+  notification.on('click', showWindow);
+  notification.on('close', () => notifications.delete(notification));
+  notification.show();
+}
+/** Kept until they close, or a click could be lost to garbage collection. */
+const notifications = new Set<Notification>();
+
+const END_TEXT: Record<TimerEnd, [string, string]> = {
+  focus: ['Focus done', 'Time for a break.'],
+  break: ['The break is over', 'Start the next focus when you are ready.'],
+  countdown: ['Time is up', 'Add minutes, or stop and write your note.'],
+};
 
 /** Serves the interface at dusk://app/ and note images at dusk://image/. */
 function serve(store: Store | null): void {
@@ -67,7 +114,7 @@ function serve(store: Store | null): void {
   });
 }
 
-function createWindow(timer: Timer): BrowserWindow {
+function createWindow(timer: Timer, onHide: () => void): BrowserWindow {
   const win = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -75,7 +122,8 @@ function createWindow(timer: Timer): BrowserWindow {
     minHeight: 640,
     show: false,
     title: APP_NAME,
-    backgroundColor: '#1C1628',
+    icon: iconPath,
+    backgroundColor: background(),
     webPreferences: { preload: join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true },
   });
   win.once('ready-to-show', () => win.show());
@@ -92,27 +140,55 @@ function createWindow(timer: Timer): BrowserWindow {
   win.on('close', (event) => {
     if (closing || !timer.state().active) return;
     event.preventDefault();
-    void dialog
-      .showMessageBox(win, {
-        type: 'question',
-        title: APP_NAME,
-        message: 'A study session is still open.',
-        detail: 'Your time so far is saved. You can continue or finish the session next time you open the app.',
-        buttons: ['Stay here', 'Close anyway'],
-        defaultId: 0,
-        cancelId: 0,
-        noLink: true,
-      })
-      .then(({ response }) => {
-        if (response !== 1) return;
-        closing = true;
-        timer.tick();
-        win.close();
-      });
+    timer.tick();
+    win.hide();
+    onHide();
   });
 
   void win.loadURL(devUrl ?? 'dusk://app/');
   return win;
+}
+
+/** Leaves the app from the tray. Asks first when a session is open. */
+async function quit(timer: Timer): Promise<void> {
+  if (timer.state().active) {
+    showWindow();
+    const { response } = await dialog.showMessageBox(window!, {
+      type: 'question',
+      title: APP_NAME,
+      message: 'A study session is still open.',
+      detail: 'Your time so far is saved. You can continue or finish the session next time you open the app.',
+      buttons: ['Stay here', 'Quit anyway'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    });
+    if (response !== 1) return;
+    timer.tick();
+  }
+  closing = true;
+  app.quit();
+}
+
+const BACKUP_FILES = [{ name: `${APP_NAME} backup`, extensions: ['db'] }];
+
+async function backUp(db: DatabaseSync): Promise<string | null> {
+  if (!window) return null;
+  const picked = await dialog.showSaveDialog(window, {
+    title: 'Save a backup',
+    defaultPath: join(app.getPath('documents'), `${APP_NAME} backup ${dayKey(Date.now())}.db`),
+    filters: BACKUP_FILES,
+  });
+  if (picked.canceled || !picked.filePath) return null;
+  writeBackup(db, dataDir, picked.filePath);
+  return basename(picked.filePath);
+}
+
+async function chooseBackup() {
+  if (!window) return null;
+  const picked = await dialog.showOpenDialog(window, { title: 'Choose a backup', filters: BACKUP_FILES, properties: ['openFile'] });
+  const file = picked.filePaths[0];
+  return picked.canceled || !file ? null : examineBackup(dataDir, file);
 }
 
 async function exportNotes(store: Store, scope: ExportScope): Promise<number | null> {
@@ -161,7 +237,7 @@ function onClosing<T>(channel: string, save: (value: T) => void): void {
   });
 }
 
-function connect(store: Store, timer: Timer, spotify: Spotify, afterCall: () => void): void {
+function connect(db: DatabaseSync, store: Store, timer: Timer, spotify: Spotify, afterCall: () => void): void {
   const api: Api = {
     getTimer: () => timer.state(),
     startSession: (subjectId, topic, options) => timer.start(subjectId, topic, options),
@@ -208,7 +284,22 @@ function connect(store: Store, timer: Timer, spotify: Spotify, afterCall: () => 
     saveImage: (mime, data) => store.saveImage(mime, data),
     exportNotes: (scope) => exportNotes(store, scope),
     getSettings: () => store.getSettings(),
-    changeSettings: (changes) => store.changeSettings(changes),
+    changeSettings: (changes) => {
+      const settings = store.changeSettings(changes);
+      nativeTheme.themeSource = settings.theme;
+      return settings;
+    },
+    searchSessions: (query) => store.searchSessions(query),
+    backUp: () => backUp(db),
+    chooseBackup: () => chooseBackup(),
+    discardBackup: () => discardBackup(dataDir),
+    restoreBackup: () => {
+      if (timer.state().active) throw new Error('Stop the current session first.');
+      confirmRestore(dataDir);
+      closing = true;
+      app.relaunch();
+      app.quit();
+    },
     getSpotify: () => spotify.state,
     controlSpotify: (command) => spotify.send(command),
     openSpotify: async (id) => {
@@ -266,19 +357,24 @@ function backUpBeforeUpgrade(db: DatabaseSync): void {
 
 function start(): void {
   mkdirSync(dataDir, { recursive: true });
-  const db = new DatabaseSync(join(dataDir, 'dusk.db'));
+  applyRestore(dataDir);
+  const db = new DatabaseSync(join(dataDir, DATABASE));
   db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;');
   backUpBeforeUpgrade(db);
   migrate(db);
   const store = new Store(db);
+  nativeTheme.themeSource = store.getSettings().theme;
+  nativeTheme.on('updated', () => window?.setBackgroundColor(background()));
   const send = (channel: string, value: unknown) => {
     if (window && !window.isDestroyed()) window.webContents.send(channel, value);
   };
-  const timer = new Timer(store, Date.now, (end) => send('timer-end', end));
+  const timer = new Timer(store, Date.now, (end) => {
+    send('timer-end', end);
+    if (store.getSettings().notifications && !window?.isFocused()) notify(...END_TEXT[end]);
+  });
   serve(store);
   const spotify = new Spotify(helperPath, (state) => send('spotify', state));
 
-  let alarm: NodeJS.Timeout | undefined;
   /** The regular tick is too coarse to end a countdown on the second. */
   const setAlarm = () => {
     clearTimeout(alarm);
@@ -289,21 +385,43 @@ function start(): void {
     if (timer.tick()) send('timer', timer.state());
     setAlarm();
   };
-  connect(store, timer, spotify, setAlarm);
+  connect(db, store, timer, spotify, setAlarm);
   setInterval(tick, TICK_MS);
   powerMonitor.on('suspend', tick);
   powerMonitor.on('resume', tick);
   app.on('will-quit', () => {
     clearTimeout(alarm);
+    tray.close();
     spotify.close();
     db.close();
   });
 
-  window = createWindow(timer);
-  app.on('second-instance', () => {
-    if (window?.isMinimized()) window.restore();
-    window?.focus();
+  window = createWindow(timer, () => {
+    if (store.getSettings().trayExplained) return;
+    store.changeSettings({ trayExplained: true });
+    notify('Your session is still running', `${APP_NAME} stays next to the clock. Click its icon to come back.`);
   });
+  const tray = new AppTray(iconPath, {
+    state: () => timer.state(),
+    open: showWindow,
+    toggle: () => {
+      try {
+        if (timer.state().active?.status === 'running') timer.pause();
+        else timer.resume();
+      } catch {
+        // Something changed while the menu was open: show it instead.
+        showWindow();
+      }
+      send('timer', timer.state());
+      setAlarm();
+    },
+    stop: () => {
+      showWindow();
+      send('stop-request', null);
+    },
+    quit: () => void quit(timer),
+  });
+  app.on('second-instance', showWindow);
 }
 
 const selfTestFile = app.commandLine.getSwitchValue('self-test');

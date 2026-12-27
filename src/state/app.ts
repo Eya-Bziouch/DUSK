@@ -48,7 +48,13 @@ interface AppState {
   /** A very short session waiting for "Keep or discard?". */
   shortSession: Session | null;
   toast: Toast | null;
+  /** The window that searches everything is open. */
+  searching: boolean;
+  /** A task opened from the search. */
+  editingTask: Task | null;
 
+  setSearching(searching: boolean): void;
+  editTask(task: Task | null): void;
   load(): Promise<void>;
   refresh(): Promise<void>;
   showMonth(month: string): Promise<void>;
@@ -117,7 +123,11 @@ export const useApp = create<AppState>((set, get) => {
     noteFor: null,
     shortSession: null,
     toast: null,
+    searching: false,
+    editingTask: null,
 
+    setSearching: (searching) => set({ searching }),
+    editTask: (editingTask) => set({ editingTask }),
     load: async () => {
       await guard(async () => {
         const timer = await window.dusk.getTimer();

@@ -28,29 +28,32 @@
   color-scheme: dark;
 }
 
-[data-theme='light'] {
-  --bg: #fbf7ee;
-  --card: #ffffff;
-  --raised: #e6ddeb;
-  --text: #1c1628;
-  --muted: #66547c;
-  --primary: #463a5d;
-  --on-primary: #f6f1fa;
-  --selected: #aa87af;
-  --on-selected: #1c1628;
-  --success: #3f7359;
-  --danger: #a8404f;
-  --on-danger: #ffffff;
-  --heading: #66547c;
-  --code-string: #3f7359;
-  --code-number: #3b5f8f;
-  --code-title: #7d4a86;
-  --heat-0: #f1ecf4;
-  --heat-1: #d5c2dd;
-  --heat-2: #aa87af;
-  --heat-3: #7a5a8c;
-  --heat-4: #463a5d;
-  color-scheme: light;
+/* The main process sets which one applies, from the theme setting. */
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #fbf7ee;
+    --card: #ffffff;
+    --raised: #e6ddeb;
+    --text: #1c1628;
+    --muted: #66547c;
+    --primary: #463a5d;
+    --on-primary: #f6f1fa;
+    --selected: #aa87af;
+    --on-selected: #1c1628;
+    --success: #3f7359;
+    --danger: #a8404f;
+    --on-danger: #ffffff;
+    --heading: #66547c;
+    --code-string: #3f7359;
+    --code-number: #3b5f8f;
+    --code-title: #7d4a86;
+    --heat-0: #f1ecf4;
+    --heat-1: #d5c2dd;
+    --heat-2: #aa87af;
+    --heat-3: #7a5a8c;
+    --heat-4: #463a5d;
+    color-scheme: light;
+  }
 }
 
 @theme inline {
