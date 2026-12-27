@@ -150,6 +150,24 @@
 .note-body ul[data-type='taskList'] input { width: 1em; height: 1em; margin-top: 0.35em; accent-color: var(--success); cursor: pointer; }
 .note-body li[data-checked='true'] > div > p { color: var(--muted); text-decoration: line-through; }
 
+.companion { transform-origin: 50% 95%; will-change: transform; }
+.companion svg { cursor: pointer; }
+.companion-bubble {
+  position: absolute;
+  bottom: 88%;
+  left: 68%;
+  padding: 0.35rem 0.85rem;
+  border-radius: 1.1rem 1.1rem 1.1rem 0.25rem;
+  background: #fff9f0;
+  box-shadow: 0 0 0 2px #c9aecd;
+  color: #30264a;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: bubble 300ms ease-out;
+}
+@keyframes bubble { from { opacity: 0; transform: translateY(8px) scale(0.85); } }
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; }
 }

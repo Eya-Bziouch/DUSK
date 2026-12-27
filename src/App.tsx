@@ -28,6 +28,9 @@ import { TaskDialog } from './tasks/TaskDialog';
 /** Loaded on first use, because the chart library is large. */
 const Analytics = lazy(() => import('./pages/Analytics').then((m) => ({ default: m.Analytics })));
 
+/** Opened with Ctrl+Shift+P. */
+const PenguinPreview = lazy(() => import('./pages/PenguinPreview').then((m) => ({ default: m.PenguinPreview })));
+
 const END_MESSAGES: Record<TimerEnd, string> = {
   focus: 'Focus done. Time for a break.',
   break: 'The break is over.',
@@ -123,6 +126,7 @@ export function App() {
               analytics: <Suspense><Analytics /></Suspense>,
               habits: <Habits />,
               settings: <Settings />,
+              penguin: <Suspense><PenguinPreview /></Suspense>,
             }[page]
           ))}
       </main>

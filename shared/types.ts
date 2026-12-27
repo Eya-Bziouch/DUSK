@@ -191,6 +191,7 @@ export type TimerFont = (typeof TIMER_FONT_CHOICES)[number];
 
 export interface Settings {
   timerFont: TimerFont;
+  companionName: string;
   theme: Theme;
   /** Windows notifications when a timer ends while the app is not in front. */
   notifications: boolean;
@@ -209,6 +210,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   timerFont: 'titan',
+  companionName: 'Plume',
   theme: 'dark',
   notifications: true,
   trayExplained: false,

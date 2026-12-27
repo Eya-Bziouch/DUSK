@@ -28,6 +28,10 @@ export function useShortcuts(): void {
         e.preventDefault();
         return setSearching(true);
       }
+      if (e.ctrlKey && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        return setPage('penguin');
+      }
       if (!timer.active || timer.needsRecovery || timer.gap) return;
       if (ctrl && e.key === 'Enter') {
         e.preventDefault();

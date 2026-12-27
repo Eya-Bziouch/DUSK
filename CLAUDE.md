@@ -36,6 +36,9 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 - `lib/pages.ts` lists the pages and their shortcuts, `lib/useShortcuts.ts` handles the keys, `components/SearchDialog.tsx`
   searches everything. `src/settings/` holds the parts of the Settings page.
 - `src/sound/`: bottom sound bar, its three tabs, floating windows, and its own store (`store.ts`).
+- `src/companion/`: the penguin. `brain.ts` decides what it does and when (pure, tested), `Penguin.tsx` is the drawing in named parts,
+  `poses.ts` the resting poses and movements, `animator.ts` plays them, `controller.ts` joins them and sleeps between events.
+  `pages/PenguinPreview.tsx` shows it alone (Ctrl+Shift+P). It becomes development-only once approved.
 - `public/ambient-worklet.js`: generates rain, brown noise, waves and wind live, without loops. `tests/ambient.test.ts` measures it.
 - `tests/`: Vitest.
 
@@ -64,6 +67,10 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 - `SUBJECT_COLORS` was checked for contrast and colour blindness, order included. Check it again after any change.
 - Every chart has a table view and a tooltip. Bars use subject colours, text never does.
 - The preload script must stay a single file, because it is sandboxed.
+- The penguin only listens to the timer. It never looks angry or sad: half-closed eyelids read as angry, so they are only passed through quickly.
+- Movements leave out their first and last frame, so they always return to the resting pose. Animate only `transform` and `opacity`, outside React.
+  All of it stops while the window is hidden. At most 40 particles.
+- Drawing colours are in `Penguin.tsx` and are never used for text.
 - Write everything from scratch. Never copy code, text or branding from UniTracker.
 
 ## Data
@@ -85,7 +92,7 @@ Set `DUSK_DATA_DIR` to use another folder, for example in tests.
 Decoration only: it never changes existing tables, saved data or how the timer, notes, sounds and statistics work.
 
 1. Fonts, timer digits, "Timer font" setting, right-to-left notes (done)
-2. Penguin preview page, to approve before it goes in the app
+2. Penguin preview page (done, to approve before it goes in the app)
 3. Night Desk scene connected to the timer
 4. Companion settings, reduced motion, Focus view, performance check
 5. Garden, stickers, empty states
