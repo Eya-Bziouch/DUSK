@@ -155,6 +155,9 @@
 .scene-stage { position: absolute; inset: 0 0 0 50%; width: auto; height: 100%; aspect-ratio: 760 / 320; transform: translateX(-50%); }
 .scene-stage > *:not(:last-child) { pointer-events: none; }
 .scene[data-asleep] * { animation-play-state: paused !important; }
+.scene[data-still] * { animation: none !important; transition: none !important; }
+/* The window can be small, so the penguin gives way before the digits do. */
+.companion-alone { width: clamp(9rem, 44vh, 28rem); }
 .flower { transform: scale(0); opacity: 0; transition: transform 1.4s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.4s; }
 .flower-open { transform: scale(1); opacity: 1; }
 .candle-drop { transition: transform 1s ease-in-out; }

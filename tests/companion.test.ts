@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACTION_MS, advance, begin, CHOICES, choose, isNight, MOODS, react, resume, wake, WATER_AFTER, WATER_TEXT, wakeAt, type Action, type Cue, type World } from '../src/companion/brain';
+import { ACTION_MS, advance, begin, CHOICES, choose, isNight, levelOf, MOODS, react, resume, wake, WATER_AFTER, WATER_TEXT, wakeAt, type Action, type Cue, type World } from '../src/companion/brain';
 import { CLIPS, PARTS, poseOf } from '../src/companion/poses';
 
 /** A repeatable source of chance. */
@@ -25,6 +25,16 @@ function live(w: World, ms: number, random = dice()) {
   return seen;
 }
 const actionsOf = (seen: { at: number; cue: Cue }[]) => seen.flatMap(({ at, cue }) => (cue.type === 'action' ? [{ at, action: cue.action }] : []));
+
+describe('companion setting', () => {
+  it('is calm only during a session when automatic', () => {
+    expect(MOODS.map((m) => levelOf('auto', m))).toEqual(['lively', 'calm', 'calm', 'lively', 'lively']);
+  });
+  it('keeps an explicit choice', () => {
+    expect(MOODS.map((m) => levelOf('lively', m))).toEqual(MOODS.map(() => 'lively'));
+    expect(levelOf('calm', 'break')).toBe('calm');
+  });
+});
 
 describe('behaviour', () => {
   it('reads quietly for 15 to 40 seconds between two actions', () => {

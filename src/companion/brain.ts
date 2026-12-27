@@ -7,6 +7,12 @@ export const MOODS = ['idle', 'studying', 'paused', 'break', 'done'] as const;
 export type Mood = (typeof MOODS)[number];
 export type Level = 'lively' | 'calm';
 
+/** What the setting means for a mood. The automatic choice is calm while a session is open. */
+export function levelOf(choice: 'auto' | Level, mood: Mood): Level {
+  if (choice !== 'auto') return choice;
+  return mood === 'studying' || mood === 'paused' ? 'calm' : 'lively';
+}
+
 /** How long each action lasts. All of them start and end in the resting pose of the mood. */
 export const ACTION_MS = {
   look: 3400, wave: 2800, tilt: 3000,

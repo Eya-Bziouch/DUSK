@@ -100,6 +100,10 @@ export class Animator {
   /** Ends everything at once, without a transition. */
   stop(): void {
     for (const a of this.box.getAnimations({ subtree: true })) a.cancel();
+    // Once the drawing has left the page the list above is empty, and an endless movement would keep it in memory for ever.
+    this.breathing?.cancel();
+    this.nodding?.cancel();
+    for (const { animation } of this.playing) animation.cancel();
     this.playing = [];
     this.nodding = null;
     this.breathing = null;

@@ -21,10 +21,10 @@ export function onBeat(animation: Animation): void {
   animation.startTime = 0;
 }
 
-/** Runs a loop while `on`, except when the window is hidden or motion is reduced. The keyframes must be a constant. */
+/** Runs a loop while `on`, except when the window is hidden. The keyframes must be a constant. */
 export function useLoop(ref: RefObject<Element | null>, keyframes: Keyframe[], seconds: number, on = true, alternate = false): void {
   useEffect(() => {
-    if (!on || !ref.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!on || !ref.current) return;
     const animation = loop(ref.current, keyframes, seconds, alternate);
     const follow = () => (document.hidden ? animation.pause() : onBeat(animation));
     if (document.hidden) animation.pause();

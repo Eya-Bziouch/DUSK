@@ -111,14 +111,14 @@ const STEAM: Keyframe[][] = [0, 0.5].map((shift) => {
 const FALL: Keyframe[] = [{ transform: 'translateY(-50%)' }, { transform: 'translateY(0)' }];
 
 const CANDLE_TOP = 116;
-const Candle = memo(function Candle({ left, flame }: CandleState) {
+const Candle = memo(function Candle({ left, flame, still }: CandleState & { still: boolean }) {
   // It only smokes after it was burning.
   const [burned, setBurned] = useState(flame !== 'out');
   if (flame !== 'out' && !burned) setBurned(true);
   const glowing = useRef<HTMLDivElement>(null);
   const burning = useRef<HTMLDivElement>(null);
-  useLoop(glowing, GLOW, 3.1, flame === 'lit', true);
-  useLoop(burning, FLICKER, 1.9, flame === 'lit', true);
+  useLoop(glowing, GLOW, 3.1, flame === 'lit' && !still, true);
+  useLoop(burning, FLICKER, 1.9, flame === 'lit' && !still, true);
   // A stub stays, so it always looks like a candle.
   const drop = `${(1 - left) * 78}%`;
   return (
@@ -151,17 +151,17 @@ const Candle = memo(function Candle({ left, flame }: CandleState) {
   );
 });
 
-function Steam({ index, on }: { index: number; on: boolean }) {
+function Steam({ index, on, still }: { index: number; on: boolean; still: boolean }) {
   const ref = useRef<SVGSVGElement>(null);
-  useLoop(ref, STEAM[index]!, 3.4, on);
+  useLoop(ref, STEAM[index]!, 3.4, on && !still);
   return (
-    <svg ref={ref} viewBox="0 0 20 60" className="steam" style={{ left: `${18 + index * 26}%` }}>
+    <svg ref={ref} viewBox="0 0 20 60" className="steam" style={{ left: `${18 + index * 26}%`, opacity: on && still ? 0.45 : undefined }}>
       <path d="M10 56q-9-12 0-24t0-26" fill="none" stroke={C.cream} strokeWidth="5" strokeLinecap="round" />
     </svg>
   );
 }
 
-const Mug = memo(function Mug({ ref, steaming }: { ref?: Ref<HTMLDivElement>; steaming: boolean }) {
+const Mug = memo(function Mug({ ref, steaming, still }: { ref?: Ref<HTMLDivElement>; steaming: boolean; still: boolean }) {
   return (
     <div ref={ref} className="absolute" style={box(506, 236, 52, 56)}>
       <svg viewBox="0 0 64 60" className="block size-full overflow-visible">
@@ -171,16 +171,16 @@ const Mug = memo(function Mug({ ref, steaming }: { ref?: Ref<HTMLDivElement>; st
         <ellipse cx="28" cy="10" rx="24" ry="5.500" fill={C.cocoa} stroke={C.mauve} strokeWidth="2.500" />
         <path d="M28 44c-13-9-9-19-3-18 2 0 3 2 3 4 0-2 1-4 3-4 6-1 10 9-3 18Z" fill={C.rose} />
       </svg>
-      <Steam index={0} on={steaming} />
-      <Steam index={1} on={steaming} />
+      <Steam index={0} on={steaming} still={still} />
+      <Steam index={1} on={steaming} still={still} />
     </div>
   );
 });
 
 const DROPS = [[4, 8], [13, 58], [22, 30], [31, 80], [39, 14], [47, 50], [56, 88], [64, 24], [72, 66], [81, 38], [89, 76], [96, 4]] as const;
-const Rain = memo(function Rain() {
+const Rain = memo(function Rain({ still }: { still: boolean }) {
   const falling = useRef<SVGSVGElement>(null);
-  useLoop(falling, FALL, 1.5);
+  useLoop(falling, FALL, 1.5, !still);
   return (
     <div className="scene-rain" style={box(170, 8, 420, 242)}>
       <svg ref={falling} viewBox="0 0 100 200" preserveAspectRatio="none" className="rain-fall">
@@ -196,21 +196,23 @@ interface Props {
   candle: CandleState;
   flowers: number;
   steaming: boolean;
+  /** Nothing moves by itself. */
+  still: boolean;
   mug: Ref<HTMLDivElement>;
   /** The penguin. */
   children: ReactNode;
 }
 
 /** A desk by a window. Everything that moves is a small layer of its own, so it can move without being drawn again. */
-export function NightDesk({ sky, rain, candle, flowers, steaming, mug, children }: Props) {
+export function NightDesk({ sky, rain, candle, flowers, steaming, still, mug, children }: Props) {
   return (
     <>
       <Window sky={sky} />
-      {rain && <Rain />}
+      {rain && <Rain still={still} />}
       <Frame />
       <Flowers open={flowers} />
-      <Candle left={candle.left} flame={candle.flame} />
-      <Mug ref={mug} steaming={steaming} />
+      <Candle left={candle.left} flame={candle.flame} still={still} />
+      <Mug ref={mug} steaming={steaming} still={still} />
       <div className="absolute" style={{ ...box(262, 45, 236, 0), height: 'auto' }}>{children}</div>
     </>
   );

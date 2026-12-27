@@ -11,7 +11,7 @@ export interface View {
   bubbles: boolean;
 }
 
-const BUBBLE_MS = 7000;
+export const BUBBLE_MS = 7000;
 const CEREMONIES: readonly Action[] = ['start', 'celebrate'];
 
 /** Joins the behaviour to the drawing. It sleeps between two events, and completely while the window is hidden. */
@@ -78,8 +78,10 @@ export class Controller {
     this.brain = brain;
     for (const cue of cues) {
       if (cue.type === 'say') this.speak(cue.text);
-      else if (this.view!.still) continue;
-      else if (cue.type === 'blink') this.animator.blink(cue.twice);
+      // Without movement it still counts as done, so a reminder is not given twice.
+      else if (this.view!.still) {
+        if (cue.type === 'action') this.onAction(cue.action);
+      } else if (cue.type === 'blink') this.animator.blink(cue.twice);
       else this.perform(cue.action);
     }
     this.schedule();

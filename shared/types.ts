@@ -189,9 +189,16 @@ export type Theme = (typeof THEMES)[number];
 export const TIMER_FONT_CHOICES = ['titan', 'baloo', 'sniglet', 'chango', 'grandstander'] as const;
 export type TimerFont = (typeof TIMER_FONT_CHOICES)[number];
 
+/** `auto` is calm during a session and lively otherwise. `off` hides the penguin and keeps the desk still. */
+export const COMPANION_LEVELS = ['auto', 'lively', 'calm', 'off'] as const;
+export type CompanionLevel = (typeof COMPANION_LEVELS)[number];
+
 export interface Settings {
   timerFont: TimerFont;
   companionName: string;
+  companionLevel: CompanionLevel;
+  /** The penguin may say something, such as the water reminder. */
+  companionBubbles: boolean;
   theme: Theme;
   /** Windows notifications when a timer ends while the app is not in front. */
   notifications: boolean;
@@ -211,6 +218,8 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   timerFont: 'titan',
   companionName: 'Plume',
+  companionLevel: 'auto',
+  companionBubbles: true,
   theme: 'dark',
   notifications: true,
   trayExplained: false,

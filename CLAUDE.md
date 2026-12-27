@@ -41,6 +41,7 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
   `pages/PenguinPreview.tsx` shows it alone (Ctrl+Shift+P, only with `npm run dev`).
 - `src/scene/`: the desk under the timer. `rules.ts` turns the session into mood, candle, flowers and sky (pure, tested), `NightDesk.tsx`
   draws it, `Scene.tsx` connects it. It gets simple values, so it is not drawn again on every tick.
+- `pages/FocusView.tsx`: only the digits, the penguin and Stop. `focusView` in `state/app.ts` ends with the session or on a page change.
 - `public/ambient-worklet.js`: generates rain, brown noise, waves and wind live, without loops. `tests/ambient.test.ts` measures it.
 - `tests/`: Vitest.
 
@@ -73,8 +74,13 @@ timer, stop, write a note. No accounts, server, telemetry or AI features.
 - Movements leave out their first and last frame, so they always return to the resting pose. Animate only `transform` and `opacity`, outside React.
   All of it stops while the window is hidden. At most 40 particles.
 - Endless movements go through `companion/loop.ts`: one shared beat of 20 changes a second. CSS loops at full rate cost twice the power.
+- `companionLevel` `off` and reduced motion both mean `still`: poses without loops. With `off` there is no penguin and the note opens right after Stop.
+  Read reduced motion with `lib/useReducedMotion.ts`, which follows Windows live.
+- In Focus view, never focus Stop: the space bar must pause, not stop.
 - Stop leads to `finished` in `state/app.ts`: the penguin holds the notebook until the note is opened or "Not now" is chosen.
 - An effect must not return what `scrollTo` returns: it is a promise, and React would call it as a cleanup function.
+- Cancel an endless animation through its own reference: `getAnimations()` is empty for an element that has left the page, and the leftover
+  animation keeps the whole page in memory. After changing animations, switch pages a few times and check that the number of DOM nodes stays level.
 - To measure CPU use, start the packaged app with `--disable-features=CalculateNativeWinOcclusion`, or a covered window reads as almost 0.
 - Drawing colours are in `Penguin.tsx` and are never used for text.
 - Write everything from scratch. Never copy code, text or branding from UniTracker.
@@ -100,6 +106,6 @@ Decoration only: it never changes existing tables, saved data or how the timer, 
 1. Fonts, timer digits, "Timer font" setting, right-to-left notes (done)
 2. Penguin preview page (done)
 3. Night Desk scene connected to the timer (done)
-4. Companion settings, reduced motion, Focus view, performance check
+4. Companion settings, reduced motion, Focus view, performance check (done)
 5. Garden, stickers, empty states
 6. Three other scenes

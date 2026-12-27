@@ -18,6 +18,7 @@ import { PAGES } from './lib/pages';
 import { useNow } from './lib/useNow';
 import { useShortcuts } from './lib/useShortcuts';
 import { Notes } from './pages/Notes';
+import { FocusView } from './pages/FocusView';
 import { Habits } from './pages/Habits';
 import { Settings } from './pages/Settings';
 import { Study } from './pages/Study';
@@ -38,7 +39,8 @@ const END_MESSAGES: Record<TimerEnd, string> = {
 };
 
 function announce(end: TimerEnd): void {
-  useApp.getState().notify(END_MESSAGES[end]);
+  // Focus view already says it, and a message would cover its digits.
+  if (!useApp.getState().focusView) useApp.getState().notify(END_MESSAGES[end]);
   if (useSound.getState().settings.chime) chime(end !== 'break');
 }
 
@@ -72,6 +74,7 @@ function MiniClock() {
 export function App() {
   const { ready, page, noteFor, searching, editingTask } = useApp();
   const hasSession = useApp((s) => s.timer.active !== null);
+  const focusing = useApp((s) => s.focusView && s.timer.active !== null && s.noteFor === null);
   const { load, setTimer, setPage, setSearching, editTask } = useApp.getState();
   useEffect(() => {
     void useSound.getState().load().then(load);
@@ -90,7 +93,7 @@ export function App() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center gap-8 px-7 pt-5 pb-4">
+      <header hidden={focusing} className="flex items-center gap-8 px-7 pt-5 pb-4">
         <span className="font-display text-2xl font-bold">{APP_NAME}</span>
         <nav className="flex gap-1">
           {PAGES.map(({ id, label, icon: Icon, keys }) => (
@@ -118,6 +121,8 @@ export function App() {
         {ready &&
           (noteFor ? (
             <NoteScreen key={noteFor.id} session={noteFor} />
+          ) : focusing ? (
+            <FocusView />
           ) : (
             {
               study: <Study />,
@@ -130,8 +135,8 @@ export function App() {
             }[page]
           ))}
       </main>
-      <SoundBar />
-      <PlayerWindows />
+      <div hidden={focusing}><SoundBar /></div>
+      <PlayerWindows quiet={focusing} />
       <SessionDialogs />
       {searching && <SearchDialog onClose={() => setSearching(false)} />}
       {editingTask && <TaskDialog task={editingTask} onClose={() => editTask(null)} />}

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useSound } from '../sound/store';
 import { addDays, dayKey, dayStart, monthDays } from '../../shared/time';
 import { phaseOf } from '../../shared/timer';
 import type {
@@ -47,6 +48,8 @@ interface AppState {
   noteFor: Session | null;
   /** The session that just ended, while the penguin holds out its notebook. */
   finished: Session | null;
+  /** Only the digits, the penguin and Stop are shown. It ends with the session. */
+  focusView: boolean;
   /** A very short session waiting for "Keep or discard?". */
   shortSession: Session | null;
   toast: Toast | null;
@@ -62,6 +65,7 @@ interface AppState {
   showMonth(month: string): Promise<void>;
   selectDay(day: string | null): Promise<void>;
   setPage(page: Page): void;
+  setFocusView(on: boolean): void;
   setTimer(timer: TimerState): void;
   start(subjectId: number, topic: string, options: StartOptions): Promise<boolean>;
   togglePause(): Promise<void>;
@@ -96,6 +100,10 @@ interface AppState {
 
 let toastId = 0;
 
+/** The penguin holds out the notebook. Without it, the note opens straight away. */
+const ended = (session: Session): Partial<AppState> =>
+  useSound.getState().settings.companionLevel === 'off' ? { noteFor: session, page: 'study' } : { finished: session, page: 'study' };
+
 export const useApp = create<AppState>((set, get) => {
   /** Runs an action and shows its error instead of failing silently. */
   const guard = async (work: () => Promise<void>): Promise<boolean> => {
@@ -125,6 +133,7 @@ export const useApp = create<AppState>((set, get) => {
     openNoteId: null,
     noteFor: null,
     finished: null,
+    focusView: false,
     shortSession: null,
     toast: null,
     searching: false,
@@ -166,7 +175,8 @@ export const useApp = create<AppState>((set, get) => {
       const month = (day ?? dayKey(Date.now())).slice(0, 7);
       if (month !== get().month) await get().showMonth(month);
     },
-    setPage: (page) => set({ page }),
+    setPage: (page) => set({ page, focusView: false }),
+    setFocusView: (on) => set({ focusView: on && get().timer.active !== null }),
     setTimer: (timer) => set({ timer }),
 
     start: (subjectId, topic, options) =>
@@ -189,7 +199,7 @@ export const useApp = create<AppState>((set, get) => {
       await guard(async () => {
         const session = await window.dusk.stopSession();
         const ms = session.segments.reduce((sum, s) => sum + (s.end ?? s.start) - s.start, 0);
-        set({ timer: await window.dusk.getTimer(), ...(ms < 60_000 ? { shortSession: session } : { finished: session, page: 'study' as const }) });
+        set({ timer: await window.dusk.getTimer(), focusView: false, ...(ms < 60_000 ? { shortSession: session } : ended(session)) });
         await get().refresh();
       });
     },
@@ -203,7 +213,7 @@ export const useApp = create<AppState>((set, get) => {
       const session = get().shortSession;
       if (!session) return;
       set({ shortSession: null });
-      if (keep) set({ finished: session, page: 'study' });
+      if (keep) set(ended(session));
       else await get().deleteSession(session);
     },
 

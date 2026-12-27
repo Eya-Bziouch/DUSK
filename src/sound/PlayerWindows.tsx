@@ -7,13 +7,13 @@ import { FloatingWindow } from './FloatingWindow';
 import { SpotifyPlayer } from './SpotifyPlayer';
 import { attempt, useSound } from './store';
 
-/** Lives above all pages, so players keep going when the page changes. */
-export function PlayerWindows() {
+/** Lives above all pages, so players keep going when the page changes. In Focus view (`quiet`) only a video stays, as YouTube requires. */
+export function PlayerWindows({ quiet }: { quiet: boolean }) {
   const popOut = useSound((s) => s.popOut);
   const playing = useSound((s) => s.playing);
   return (
     <>
-      {popOut && (
+      {popOut && !quiet && (
         <FloatingWindow
           name="spotify"
           title="Spotify"

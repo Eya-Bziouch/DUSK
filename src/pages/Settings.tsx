@@ -2,11 +2,12 @@ import { Archive, ArchiveRestore, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { APP_NAME } from '../../shared/app';
 import { LIMITS } from '../../shared/timer';
-import { TIMER_FONT_CHOICES, THEMES, type Subject, type Theme } from '../../shared/types';
+import { COMPANION_LEVELS, TIMER_FONT_CHOICES, THEMES, type CompanionLevel, type Subject, type Theme } from '../../shared/types';
 import { SubjectForm } from '../components/SubjectForm';
 import { Button, Dialog, Dot, IconButton } from '../components/ui';
 import { Digits, TIMER_FONTS } from '../components/Digits';
 import { PAGES } from '../lib/pages';
+import { useReducedMotion } from '../lib/useReducedMotion';
 import { Backup } from '../settings/Backup';
 import { MinutesRow, NameRow, Row, Section, Switch } from '../settings/parts';
 import { useSound } from '../sound/store';
@@ -14,9 +15,18 @@ import { messageOf, useApp } from '../state/app';
 
 const THEME_LABELS: Record<Theme, string> = { dark: 'Dark', light: 'Light', system: 'Same as Windows' };
 
+const COMPANION_LABELS: Record<CompanionLevel, string> = { auto: 'Automatic', lively: 'Lively', calm: 'Calm', off: 'Off' };
+const COMPANION_DETAILS: Record<CompanionLevel, string> = {
+  auto: 'Calm while you study, lively the rest of the time.',
+  lively: 'Moves more often, also while you study.',
+  calm: 'Moves less often.',
+  off: 'No penguin, and nothing moves on the desk. The note opens as soon as you stop.',
+};
+
 const SHORTCUTS: [string, string][] = [
   ['Pause or resume the timer', 'Space'],
   ['Stop, then write the note', 'Ctrl+Enter, twice'],
+  ['Leave Focus view', 'Esc'],
   ['Search everything', 'Ctrl+K'],
   ...PAGES.map((p): [string, string] => [`Open ${p.label}`, p.keys]),
 ];
@@ -26,6 +36,7 @@ export function Settings() {
   const { saveSubject, notify } = useApp.getState();
   const settings = useSound((s) => s.settings);
   const { changeSettings } = useSound.getState();
+  const reducedMotion = useReducedMotion();
   const [editing, setEditing] = useState<Subject | 'new' | null>(null);
 
   const setArchived = (subject: Subject, archived: boolean) =>
@@ -94,6 +105,24 @@ export function Settings() {
         </fieldset>
       </Section>
       <Section title="Companion">
+        <Row title="Movement" detail={reducedMotion && settings.companionLevel !== 'off' ? 'Animation effects are turned off in Windows, so nothing moves.' : COMPANION_DETAILS[settings.companionLevel]}>
+          <select
+            aria-label="Movement"
+            className="h-10 rounded-xl border border-raised bg-bg px-3"
+            value={settings.companionLevel}
+            onChange={(e) => void changeSettings({ companionLevel: e.target.value as CompanionLevel })}
+          >
+            {COMPANION_LEVELS.map((l) => <option key={l} value={l}>{COMPANION_LABELS[l]}</option>)}
+          </select>
+        </Row>
+        {settings.companionLevel !== 'off' && (
+          <Switch
+            title="Speech bubbles"
+            detail="Only “Water break?”, after 50 minutes without a break."
+            checked={settings.companionBubbles}
+            onChange={(companionBubbles) => void changeSettings({ companionBubbles })}
+          />
+        )}
         <NameRow title="Name of the penguin" value={settings.companionName} onSave={(companionName) => void changeSettings({ companionName })} />
       </Section>
       <Section title="Timer">

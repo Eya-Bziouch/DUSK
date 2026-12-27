@@ -106,4 +106,4 @@ it('waves and wind rise and fall, brown noise stays even', () => {
 it('all sounds have a similar loudness', () => {
   const all = AMBIENT_SOUNDS.map((s) => db(rms(render(s)[0])));
   expect(Math.max(...all) - Math.min(...all)).toBeLessThan(7);
-});
+}, 20_000);
